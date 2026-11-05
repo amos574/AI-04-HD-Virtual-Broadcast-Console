@@ -1,0 +1,6 @@
+{
+  "name": "AI-04 HD Virtual Broadcast Console",
+  "description": "Standalone dual-mono digital mixing console and DSP processor for the Audio Array AI-04 HD USB Audio Interface.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

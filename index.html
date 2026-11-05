@@ -1,0 +1,4217 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI-04 HD Live Event Mixing Console</title>
+  <meta name="description" content="Standalone 4-strip digital live audio mixing console with USB dual-mono inputs, Media/Track player with Auto-Ducking, Hall Reverb, and setSinkId hardware routing for the Audio Array AI-04 HD." />
+  <meta name="theme-color" content="#121316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI-04 Console" />
+  <meta property="og:title" content="AI-04 HD Live Event Mixing Console" />
+  <meta property="og:description" content="Standalone 4-strip digital live audio mixing console for the Audio Array AI-04 HD USB Audio Interface." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121316'/%3E%3Crect x='12' y='14' width='6' height='36' rx='3' fill='%230ea5e9'/%3E%3Crect x='25' y='14' width='6' height='36' rx='3' fill='%23f59e0b'/%3E%3Crect x='38' y='14' width='6' height='36' rx='3' fill='%23a855f7'/%3E%3Crect x='50' y='14' width='6' height='36' rx='3' fill='%23ef4444'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-main: #121316;
+      --bg-strip: #1c1e24;
+      --bg-elevated: #252830;
+      --bg-well: #0d0e11;
+      --border-subtle: #2b2f3a;
+      --border-focus: #474d5e;
+      --text-primary: #f4f6fb;
+      --text-secondary: #9ba3b5;
+      --text-muted: #636b7d;
+
+      /* Channel Strip Accents */
+      --ch1-accent: #0ea5e9;
+      --ch1-glow: rgba(14, 165, 233, 0.28);
+      --ch2-accent: #f59e0b;
+      --ch2-glow: rgba(245, 158, 11, 0.28);
+      --ch3-accent: #a855f7;
+      --ch3-bright: #d8b4fe;
+      --ch3-glow: rgba(168, 85, 247, 0.32);
+      --master-accent: #ef4444;
+      --master-glow: rgba(239, 68, 68, 0.28);
+      --reverb-accent: #38bdf8;
+
+      /* Action & Status Accents */
+      --start-blue: #2563eb;
+      --stop-red: #dc2626;
+      --stop-red-glow: rgba(220, 38, 38, 0.48);
+      --mute-red: #ef4444;
+      --mute-red-glow: rgba(239, 68, 68, 0.45);
+      --solo-amber: #eab308;
+      --solo-amber-glow: rgba(234, 179, 8, 0.42);
+      --bypass-amber: #ff9800;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .tabular-nums {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       TOP NAVIGATION & ENGINE BAR (Compact, Zero-Overflow)
+       ========================================================================= */
+    .top-bar {
+      height: 62px;
+      flex-shrink: 0;
+      background-color: #16181d;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      width: 8px;
+      height: 26px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--ch1-accent), var(--ch3-accent), var(--ch2-accent));
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 7px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .group-label {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      padding: 0 2px;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+
+    .sleek-select {
+      background-color: var(--bg-strip);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      max-width: 145px;
+      text-overflow: ellipsis;
+    }
+
+    .sleek-select:focus,
+    .sleek-input:focus {
+      border-color: var(--ch1-accent);
+    }
+
+    .sleek-input {
+      background-color: var(--bg-strip);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      outline: none;
+      width: 96px;
+    }
+
+    .icon-btn {
+      background-color: var(--bg-strip);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 120ms ease;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-focus);
+    }
+
+    .icon-btn.danger:hover {
+      background-color: rgba(239, 68, 68, 0.18);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    /* Dynamic Engine Button: START AUDIO / LIVE (Blue) <-> STOP AUDIO (Glowing Red) */
+    .btn-engine-toggle {
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: 1px solid #3b82f6;
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 140ms ease;
+    }
+
+    .btn-engine-toggle:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-engine-toggle.is-running {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border-color: #f87171;
+      box-shadow: 0 0 18px var(--stop-red-glow);
+    }
+
+    .engine-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #93c5fd;
+    }
+
+    .btn-engine-toggle.is-running .engine-dot {
+      background-color: #ffffff;
+      box-shadow: 0 0 8px #ffffff;
+    }
+
+    /* Header Right: ALL FX BYPASS + MASTER MUTE */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-global-bypass {
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      background-color: #1e2129;
+      border: 1px solid #353b49;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+
+    .btn-global-bypass:hover {
+      background-color: #272b36;
+      color: var(--text-primary);
+      border-color: #4b5366;
+    }
+
+    .btn-global-bypass.active {
+      background: linear-gradient(180deg, #ff9800 0%, #f57c00 100%);
+      border-color: #ffe082;
+      color: #0d0e11;
+      box-shadow: 0 0 20px rgba(255, 152, 0, 0.52);
+    }
+
+    .btn-strip-bypass {
+      background-color: #1e2129;
+      color: var(--text-secondary);
+      border: 1px solid #383e4c;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 130ms ease;
+    }
+
+    .btn-strip-bypass:hover {
+      background-color: #282c37;
+      color: var(--text-primary);
+      border-color: #4f576b;
+    }
+
+    .btn-strip-bypass.active {
+      background: linear-gradient(180deg, #ff9800 0%, #f57c00 100%);
+      border-color: #ffe082;
+      color: #0d0e11;
+      box-shadow: 0 0 14px rgba(255, 152, 0, 0.48);
+    }
+
+    .btn-header-mute {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      background-color: #23191c;
+      border: 1px solid #4c232a;
+      color: #fca5a5;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+
+    .btn-header-mute:hover {
+      background-color: #321d22;
+    }
+
+    .btn-header-mute.active {
+      background-color: var(--mute-red);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 20px var(--mute-red-glow);
+    }
+
+    /* =========================================================================
+       MAIN MIXER DECK (4 Side-by-Side Vertical Channel Strips, Zero Scroll)
+       ========================================================================= */
+    .mixer-deck {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(225px, 1fr));
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .channel-strip {
+      background-color: var(--bg-strip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .strip-scribble {
+      padding: 8px 14px 7px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%);
+      flex-shrink: 0;
+    }
+
+    .strip-ch1 { border-top: 4px solid var(--ch1-accent); }
+    .strip-ch2 { border-top: 4px solid var(--ch2-accent); }
+    .strip-ch3 { border-top: 4px solid var(--ch3-accent); }
+    .strip-master { border-top: 4px solid var(--master-accent); }
+
+    .scribble-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .ch-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .strip-ch1 .ch-tag { color: var(--ch1-accent); }
+    .strip-ch2 .ch-tag { color: var(--ch2-accent); }
+    .strip-ch3 .ch-tag { color: var(--ch3-bright); }
+    .strip-master .ch-tag { color: var(--master-accent); }
+
+    .ch-sub-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .ch-sub-meta.duck-active {
+      color: #f0abfc;
+      font-weight: 700;
+      text-shadow: 0 0 8px var(--ch3-glow);
+    }
+
+    .ch-title-input {
+      width: 100%;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 9px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+
+    .strip-ch1 .ch-title-input:focus { border-color: var(--ch1-accent); }
+    .strip-ch2 .ch-title-input:focus { border-color: var(--ch2-accent); }
+    .strip-ch3 .ch-title-input:focus { border-color: var(--ch3-accent); }
+    .strip-master .ch-title-input:focus { border-color: var(--master-accent); }
+
+    /* Quick DSP Toggle Pill Bar + FX Edit Button */
+    .quick-dsp-row {
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .dsp-pill {
+      flex: 1;
+      padding: 5px 4px;
+      border-radius: 6px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 120ms ease;
+    }
+
+    .dsp-pill:hover {
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+
+    .strip-ch1 .dsp-pill.active {
+      background-color: rgba(14, 165, 233, 0.16);
+      border-color: var(--ch1-accent);
+      color: #e0f2fe;
+      box-shadow: 0 0 10px var(--ch1-glow);
+    }
+
+    .strip-ch2 .dsp-pill.active {
+      background-color: rgba(245, 158, 11, 0.16);
+      border-color: var(--ch2-accent);
+      color: #fef3c7;
+      box-shadow: 0 0 10px var(--ch2-glow);
+    }
+
+    .strip-ch3 .dsp-pill.active {
+      background-color: rgba(168, 85, 247, 0.22);
+      border-color: var(--ch3-accent);
+      color: #f3e8ff;
+      box-shadow: 0 0 10px var(--ch3-glow);
+    }
+
+    .strip-master .dsp-pill.active {
+      background-color: rgba(239, 68, 68, 0.16);
+      border-color: var(--master-accent);
+      color: #fee2e2;
+      box-shadow: 0 0 10px var(--master-glow);
+    }
+
+    .fx-edit-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-focus);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 120ms ease;
+    }
+
+    .fx-edit-btn:hover {
+      background-color: #323642;
+    }
+
+    /* Compact Horizontal Slider Rows (Reverb Send & Pan) */
+    .aux-slider-stack {
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .slider-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .slider-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      width: 42px;
+      flex-shrink: 0;
+    }
+
+    .slider-tag.reverb-tag {
+      color: var(--reverb-accent);
+    }
+
+    .horiz-slider {
+      flex: 1;
+      height: 5px;
+      cursor: pointer;
+    }
+
+    .strip-ch1 .horiz-slider.pan-ctrl { accent-color: var(--ch1-accent); }
+    .strip-ch2 .horiz-slider.pan-ctrl { accent-color: var(--ch2-accent); }
+    .strip-ch3 .horiz-slider.pan-ctrl { accent-color: var(--ch3-accent); }
+    .strip-master .horiz-slider.pan-ctrl { accent-color: var(--master-accent); }
+    .horiz-slider.rev-ctrl { accent-color: var(--reverb-accent); }
+
+    .slider-readout {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-primary);
+      width: 38px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       CHANNEL 3 MEDIA / TRACK PLAYER DECK (Purple #a855f7 Theme)
+       ========================================================================= */
+    .media-player-deck {
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: rgba(168, 85, 247, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .media-top-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-load-audio {
+      flex: 1;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.28) 0%, rgba(126, 34, 206, 0.22) 100%);
+      border: 1px solid var(--ch3-accent);
+      color: #f3e8ff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 120ms ease;
+    }
+
+    .btn-load-audio:hover {
+      background: rgba(168, 85, 247, 0.42);
+      box-shadow: 0 0 10px var(--ch3-glow);
+    }
+
+    .media-transport-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .transport-btn {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 5px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 110ms ease;
+    }
+
+    .transport-btn:hover {
+      border-color: var(--ch3-accent);
+      color: var(--text-primary);
+    }
+
+    .transport-btn.active {
+      background-color: var(--ch3-accent);
+      border-color: #e9d5ff;
+      color: #ffffff;
+      box-shadow: 0 0 10px var(--ch3-glow);
+    }
+
+    .media-scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .media-scrub-slider {
+      flex: 1;
+      height: 4px;
+      cursor: pointer;
+      accent-color: var(--ch3-accent);
+    }
+
+    .media-time-readout {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--ch3-bright);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       CENTER SECTION: TALL FADER & 60FPS LED VU METER (-48 dB to +6 dB)
+       ========================================================================= */
+    .fader-meter-stage {
+      flex: 1;
+      min-height: 0;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .level-display-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 4px 10px;
+      flex-shrink: 0;
+    }
+
+    .db-big-readout {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .strip-ch1 .db-big-readout { color: #38bdf8; }
+    .strip-ch2 .db-big-readout { color: #fbbf24; }
+    .strip-ch3 .db-big-readout { color: var(--ch3-bright); }
+    .strip-master .db-big-readout { color: #f87171; }
+
+    .clip-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background-color: #181a20;
+      border: 1px solid #2c303b;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .clip-pill.clipped {
+      background-color: var(--mute-red);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 10px var(--mute-red-glow);
+    }
+
+    .fader-meter-columns {
+      flex: 1;
+      min-height: 0;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .vu-meter-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .vu-canvas-container {
+      flex: 1;
+      min-height: 0;
+      width: 32px;
+      background-color: #07080a;
+      border: 1px solid #222630;
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+    }
+
+    .vu-canvas-container.master-dual {
+      width: 52px;
+    }
+
+    .vu-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .meter-foot-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    /* Right side of well: Tall Tactile Vertical Throw Fader */
+    .fader-throw-area {
+      position: relative;
+      width: 90px;
+      height: 100%;
+      cursor: ns-resize;
+      touch-action: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .fader-slot-rail {
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      width: 8px;
+      background-color: #050608;
+      border: 1px solid #252934;
+      border-radius: 4px;
+    }
+
+    .fader-fill-glow {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 3px;
+      opacity: 0.75;
+    }
+
+    .strip-ch1 .fader-fill-glow { background-color: var(--ch1-accent); }
+    .strip-ch2 .fader-fill-glow { background-color: var(--ch2-accent); }
+    .strip-ch3 .fader-fill-glow { background-color: var(--ch3-accent); }
+    .strip-master .fader-fill-glow { background-color: var(--master-accent); }
+
+    .fader-scale-marks {
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+    }
+
+    .scale-tick {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      transform: translateY(-50%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .scale-tick.unity-tick {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .scale-tick::before,
+    .scale-tick::after {
+      content: '';
+      width: 9px;
+      height: 1px;
+      background-color: #2f3543;
+    }
+
+    .scale-tick.unity-tick::before,
+    .scale-tick.unity-tick::after {
+      height: 2px;
+      background-color: var(--text-secondary);
+    }
+
+    .fader-cap-handle {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 50px;
+      height: 28px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #434959 0%, #232730 46%, #181b22 54%, #343946 100%);
+      border: 1px solid #646d82;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
+    .fader-cap-line {
+      width: 34px;
+      height: 3px;
+      border-radius: 1px;
+    }
+
+    .strip-ch1 .fader-cap-line { background-color: var(--ch1-accent); }
+    .strip-ch2 .fader-cap-line { background-color: var(--ch2-accent); }
+    .strip-ch3 .fader-cap-line { background-color: var(--ch3-bright); }
+    .strip-master .fader-cap-line { background-color: var(--master-accent); }
+
+    /* =========================================================================
+       BOTTOM ACTION BUTTONS: LATCHING MUTE (RED) & SOLO (AMBER)
+       ========================================================================= */
+    .strip-bottom-actions {
+      padding: 0 14px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: all 100ms ease;
+      text-align: center;
+    }
+
+    .action-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .action-btn.mute-btn.active {
+      background-color: var(--mute-red);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 18px var(--mute-red-glow);
+    }
+
+    .action-btn.solo-btn.active {
+      background-color: var(--solo-amber);
+      border-color: #fef08a;
+      color: #0b0d11;
+      box-shadow: 0 0 18px var(--solo-amber-glow);
+    }
+
+    /* =========================================================================
+       POPUP OVERLAY MODAL FOR DETAILED FX (3-BAND EQ, COMPRESSOR, REVERB, LIMITER)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(8, 9, 12, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .fx-modal {
+      width: 100%;
+      max-width: 680px;
+      background-color: var(--bg-strip);
+      border: 1px solid var(--border-focus);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .fx-modal-header {
+      padding: 14px 20px;
+      background-color: #16181e;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fx-modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .fx-modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+
+    .fx-section {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .fx-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .fx-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    .eq-response-canvas {
+      width: 100%;
+      height: 70px;
+      background-color: #08090c;
+      border: 1px solid #222631;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .fx-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .fx-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .param-box {
+      background-color: var(--bg-strip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .param-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .param-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .param-slider {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--ch1-accent);
+    }
+
+    /* Toast Notification Pill */
+    .toast-msg {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      background-color: #1f242d;
+      border: 1px solid var(--border-focus);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+      z-index: 60;
+    }
+
+    .toast-msg.visible {
+      opacity: 1;
+    }
+
+    /* Live Event Hardware Unplug / Device Change Safeguard Banner */
+    .device-alert-banner {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #b45309 0%, #92400e 100%);
+      border: 1px solid #fcd34d;
+      color: #fffbeb;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      z-index: 70;
+      white-space: nowrap;
+    }
+
+    .device-alert-banner.visible {
+      display: inline-flex;
+    }
+
+    .alert-dismiss-btn {
+      background-color: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Live Event Safeguard Banner (Shown if selected USB Output/Input is unplugged mid-service) -->
+  <div id="deviceAlertBanner" class="device-alert-banner" role="alert" aria-live="assertive">
+    <span id="deviceAlertText">⚠ Audio output device changed — switched safely to fallback output.</span>
+    <button type="button" id="btnDismissAlert" class="alert-dismiss-btn">Dismiss</button>
+  </div>
+
+  <!-- =========================================================================
+       TOP NAVIGATION & ENGINE BAR
+       ========================================================================= -->
+  <header class="top-bar">
+    <div class="brand-cluster">
+      <div class="brand-badge"></div>
+      <span class="brand-name">AI-04 HD Live Console</span>
+    </div>
+
+    <div class="header-controls">
+      <!-- USB Audio INPUT & OUTPUT Device Selectors + Shared [Refresh Devices] Button -->
+      <div class="control-group">
+        <span class="group-label">INPUT</span>
+        <select id="audioDeviceSelect" class="sleek-select" aria-label="Audio Input Device">
+          <option value="__virtual_worship__">Virtual Stream: Vocal + Worship Keys</option>
+          <option value="__virtual_calibration__">Virtual Stream: 1kHz Sine + Pink Noise</option>
+        </select>
+        <span class="group-label" style="margin-left:3px;">OUTPUT</span>
+        <select id="audioOutputSelect" class="sleek-select" aria-label="Audio Output Device (setSinkId)">
+          <option value="default">System Default Output</option>
+        </select>
+        <button type="button" id="btnRefreshDevices" class="icon-btn" title="Refresh Both Input & Output USB Audio Devices">Refresh Devices</button>
+      </div>
+
+      <!-- Dynamic Engine Button: START AUDIO / LIVE (Blue) <-> STOP AUDIO (Glowing Red) -->
+      <button type="button" id="btnEngineToggle" class="btn-engine-toggle">
+        <span class="engine-dot"></span>
+        <span id="btnEngineToggleText">START AUDIO / LIVE</span>
+      </button>
+
+      <!-- Permanent Preset Manager (localStorage: 'ai04_console_presets') -->
+      <div class="control-group">
+        <span class="group-label">PRESET</span>
+        <select id="presetSelect" class="sleek-select" aria-label="Console Preset"></select>
+        <input type="text" id="presetCustomName" class="sleek-input" placeholder="New Preset Name..." aria-label="New Preset Name" />
+        <button type="button" id="btnSaveAsNewPreset" class="icon-btn" title="Save current console mix as a New Preset">Save As New</button>
+        <button type="button" id="btnUpdatePreset" class="icon-btn" title="Update currently selected preset in localStorage">Update</button>
+        <button type="button" id="btnDeletePreset" class="icon-btn danger" title="Delete Selected Preset">Delete</button>
+      </div>
+    </div>
+
+    <!-- [ ALL FX BYPASS ] Master Toggle & Master Global Mute -->
+    <div class="header-right">
+      <button type="button" id="btnGlobalFxBypass" class="btn-global-bypass" title="Single-click Master FX Bypass: Flattens/bypasses all HPFs, EQs, Compressors, Auto-Duck & Reverbs across all strips while keeping the Master Brickwall Safety Limiter active">
+        ALL FX BYPASS
+      </button>
+      <button type="button" id="btnHeaderMasterMute" class="btn-header-mute" title="Mute Master PA Output">
+        MASTER MUTE
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN MIXER DECK (4 SIDE-BY-SIDE VERTICAL CHANNEL STRIPS, ZERO SCROLL)
+       ========================================================================= -->
+  <main class="mixer-deck">
+
+    <!-- STRIP 1: CH 1 (VOCAL / PREACHER) - ELECTRIC BLUE (#0ea5e9) -->
+    <section class="channel-strip strip-ch1" aria-label="Channel 1 Vocal Strip">
+      <div class="strip-scribble">
+        <div class="scribble-top-row">
+          <span class="ch-tag">CH 1 · USB IN 1 (LEFT)</span>
+          <span class="ch-sub-meta" id="ch1-gr-mini">GR: 0.0 dB</span>
+        </div>
+        <input type="text" id="ch1-label" class="ch-title-input" value="Ch 1 - Vocal / Preacher" aria-label="Channel 1 Name" />
+      </div>
+
+      <div class="quick-dsp-row">
+        <button type="button" id="ch1-btn-hpf" class="dsp-pill active" title="Toggle 80Hz Highpass Filter">80Hz HPF</button>
+        <button type="button" id="ch1-btn-eq" class="dsp-pill active" title="Toggle 3-Band Parametric EQ">EQ: ON</button>
+        <button type="button" id="ch1-btn-comp" class="dsp-pill active" title="Toggle Dynamics Compressor">COMP: ON</button>
+        <button type="button" id="ch1-btn-fx" class="fx-edit-btn" title="Open Detailed 3-Band EQ, Compressor & Reverb Settings">⚙ FX Edit</button>
+      </div>
+
+      <!-- Reverb Send + Centered Stereo Pan Sliders -->
+      <div class="aux-slider-stack">
+        <div class="slider-line" title="Channel 1 Reverb FX Send (Add church hall reverb to singing; pull to 0% for speech)">
+          <span class="slider-tag reverb-tag">REVERB</span>
+          <input type="range" id="ch1-reverb" class="horiz-slider rev-ctrl" min="0" max="100" step="1" value="28" />
+          <span class="slider-readout" id="ch1-reverb-text">28%</span>
+        </div>
+        <div class="slider-line" title="Channel 1 Stereo Pan (Double-click to center)">
+          <span class="slider-tag">PAN</span>
+          <input type="range" id="ch1-pan" class="horiz-slider pan-ctrl" min="-100" max="100" step="1" value="0" />
+          <span class="slider-readout" id="ch1-pan-text">C</span>
+        </div>
+      </div>
+
+      <div class="fader-meter-stage">
+        <div class="level-display-bar">
+          <span class="db-big-readout" id="ch1-db-label">0.0 dB</span>
+          <button type="button" id="ch1-clip-pill" class="clip-pill" title="Click to clear peak clip indicator">CLIP</button>
+        </div>
+
+        <div class="fader-meter-columns">
+          <div class="vu-meter-box">
+            <div class="vu-canvas-container">
+              <canvas id="ch1-vu-canvas" class="vu-canvas" width="24" height="300"></canvas>
+            </div>
+            <span class="meter-foot-label">PEAK</span>
+          </div>
+
+          <div class="fader-throw-area" id="ch1-fader-well" title="Drag vertically · Double-click for 0.0 dB Unity">
+            <div class="fader-scale-marks" id="ch1-scale-marks"></div>
+            <div class="fader-slot-rail">
+              <div class="fader-fill-glow" id="ch1-fader-glow" style="height: 78%;"></div>
+            </div>
+            <div class="fader-cap-handle" id="ch1-fader-cap" style="top: 22%;">
+              <div class="fader-cap-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-bottom-actions">
+        <button type="button" id="ch1-mute" class="action-btn mute-btn">MUTE</button>
+        <button type="button" id="ch1-solo" class="action-btn solo-btn">SOLO</button>
+      </div>
+    </section>
+
+    <!-- STRIP 2: CH 2 (INSTRUMENT / KEYBOARD) - AMBER / ORANGE (#f59e0b) -->
+    <section class="channel-strip strip-ch2" aria-label="Channel 2 Instrument Strip">
+      <div class="strip-scribble">
+        <div class="scribble-top-row">
+          <span class="ch-tag">CH 2 · USB IN 2 (RIGHT)</span>
+          <span class="ch-sub-meta" id="ch2-gr-mini">GR: 0.0 dB</span>
+        </div>
+        <input type="text" id="ch2-label" class="ch-title-input" value="Ch 2 - Instrument / Keyboard" aria-label="Channel 2 Name" />
+      </div>
+
+      <div class="quick-dsp-row">
+        <button type="button" id="ch2-btn-hpf" class="dsp-pill" title="Toggle 80Hz Highpass Filter">80Hz HPF</button>
+        <button type="button" id="ch2-btn-eq" class="dsp-pill active" title="Toggle 3-Band Parametric EQ">EQ: ON</button>
+        <button type="button" id="ch2-btn-comp" class="dsp-pill active" title="Toggle Dynamics Compressor">COMP: ON</button>
+        <button type="button" id="ch2-btn-fx" class="fx-edit-btn" title="Open Detailed 3-Band EQ, Compressor & Reverb Settings">⚙ FX Edit</button>
+      </div>
+
+      <!-- Reverb Send + Centered Stereo Pan Sliders -->
+      <div class="aux-slider-stack">
+        <div class="slider-line" title="Channel 2 Reverb FX Send">
+          <span class="slider-tag reverb-tag">REVERB</span>
+          <input type="range" id="ch2-reverb" class="horiz-slider rev-ctrl" min="0" max="100" step="1" value="18" />
+          <span class="slider-readout" id="ch2-reverb-text">18%</span>
+        </div>
+        <div class="slider-line" title="Channel 2 Stereo Pan (Double-click to center)">
+          <span class="slider-tag">PAN</span>
+          <input type="range" id="ch2-pan" class="horiz-slider pan-ctrl" min="-100" max="100" step="1" value="0" />
+          <span class="slider-readout" id="ch2-pan-text">C</span>
+        </div>
+      </div>
+
+      <div class="fader-meter-stage">
+        <div class="level-display-bar">
+          <span class="db-big-readout" id="ch2-db-label">0.0 dB</span>
+          <button type="button" id="ch2-clip-pill" class="clip-pill" title="Click to clear peak clip indicator">CLIP</button>
+        </div>
+
+        <div class="fader-meter-columns">
+          <div class="vu-meter-box">
+            <div class="vu-canvas-container">
+              <canvas id="ch2-vu-canvas" class="vu-canvas" width="24" height="300"></canvas>
+            </div>
+            <span class="meter-foot-label">PEAK</span>
+          </div>
+
+          <div class="fader-throw-area" id="ch2-fader-well" title="Drag vertically · Double-click for 0.0 dB Unity">
+            <div class="fader-scale-marks" id="ch2-scale-marks"></div>
+            <div class="fader-slot-rail">
+              <div class="fader-fill-glow" id="ch2-fader-glow" style="height: 78%;"></div>
+            </div>
+            <div class="fader-cap-handle" id="ch2-fader-cap" style="top: 22%;">
+              <div class="fader-cap-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-bottom-actions">
+        <button type="button" id="ch2-mute" class="action-btn mute-btn">MUTE</button>
+        <button type="button" id="ch2-solo" class="action-btn solo-btn">SOLO</button>
+      </div>
+    </section>
+
+    <!-- STRIP 3: CH 3 (LAPTOP MEDIA / TRACK PLAYER) - PURPLE (#a855f7) -->
+    <section class="channel-strip strip-ch3" aria-label="Channel 3 Laptop Media Player Strip">
+      <div class="strip-scribble">
+        <div class="scribble-top-row">
+          <span class="ch-tag">CH 3 · LAPTOP MEDIA</span>
+          <span class="ch-sub-meta" id="ch3-duck-status">DUCK: 0.0 dB</span>
+        </div>
+        <input type="text" id="ch3-label" class="ch-title-input" value="Ch 3 - Laptop Media / Track Player" aria-label="Channel 3 Name" />
+      </div>
+
+      <!-- Quick DSP Row: EQ Toggle, Auto-Duck Toggle (Ch 1 > -24dB -> -10dB duck), Loop Toggle, and FX Edit -->
+      <div class="quick-dsp-row">
+        <button type="button" id="ch3-btn-eq" class="dsp-pill active" title="Toggle 3-Band Parametric EQ for Media Track">EQ: ON</button>
+        <button type="button" id="ch3-btn-autoduck" class="dsp-pill active" title="Auto-Duck Music by -10 dB whenever Ch 1 (Vocal/Preacher) exceeds -24 dB">AUTO-DUCK</button>
+        <button type="button" id="ch3-btn-loop" class="dsp-pill active" title="Loop Track Continuously (Ideal for Worship Background Pads)">LOOP</button>
+        <button type="button" id="ch3-btn-fx" class="fx-edit-btn" title="Open 3-Band EQ & Input Trim for Media Player">⚙ FX Edit</button>
+      </div>
+
+      <!-- Compact File Loader + Play/Pause/Stop Transport + Track Scrubber + Pan -->
+      <div class="media-player-deck">
+        <div class="media-top-row">
+          <input type="file" id="ch3-file-input" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac" hidden />
+          <button type="button" id="ch3-btn-load" class="btn-load-audio" title="Select MP3, WAV, or audio file from laptop">
+            &lt; Load Audio / MP3 / WAV &gt;
+          </button>
+        </div>
+
+        <div class="media-transport-row">
+          <button type="button" id="ch3-btn-play" class="transport-btn" title="Play Track">▶ PLAY</button>
+          <button type="button" id="ch3-btn-pause" class="transport-btn" title="Pause Track">⏸ PAUSE</button>
+          <button type="button" id="ch3-btn-stop" class="transport-btn" title="Stop and Reset to 00:00">⏹ STOP</button>
+          <input type="range" id="ch3-pan" class="horiz-slider pan-ctrl" min="-100" max="100" step="1" value="0" style="max-width:52px;" title="Ch 3 Stereo Pan (Double-click to center)" />
+        </div>
+
+        <div class="media-scrub-row">
+          <input type="range" id="ch3-scrub" class="media-scrub-slider" min="0" max="1000" step="1" value="0" title="Scrub Track Position" />
+          <span class="media-time-readout tabular-nums" id="ch3-time-display">00:00 / 00:16</span>
+        </div>
+      </div>
+
+      <!-- Center Fader & 60fps VU Meter -->
+      <div class="fader-meter-stage">
+        <div class="level-display-bar">
+          <span class="db-big-readout" id="ch3-db-label">-3.0 dB</span>
+          <button type="button" id="ch3-clip-pill" class="clip-pill" title="Click to clear peak clip indicator">CLIP</button>
+        </div>
+
+        <div class="fader-meter-columns">
+          <div class="vu-meter-box">
+            <div class="vu-canvas-container">
+              <canvas id="ch3-vu-canvas" class="vu-canvas" width="24" height="300"></canvas>
+            </div>
+            <span class="meter-foot-label">PEAK</span>
+          </div>
+
+          <div class="fader-throw-area" id="ch3-fader-well" title="Drag vertically · Double-click for 0.0 dB Unity">
+            <div class="fader-scale-marks" id="ch3-scale-marks"></div>
+            <div class="fader-slot-rail">
+              <div class="fader-fill-glow" id="ch3-fader-glow" style="height: 68%;"></div>
+            </div>
+            <div class="fader-cap-handle" id="ch3-fader-cap" style="top: 32%;">
+              <div class="fader-cap-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-bottom-actions">
+        <button type="button" id="ch3-mute" class="action-btn mute-btn">MUTE</button>
+        <button type="button" id="ch3-solo" class="action-btn solo-btn">SOLO</button>
+      </div>
+    </section>
+
+    <!-- STRIP 4: MASTER BUS (SUMMING + BRICKWALL LIMITER + HARDWARE SINK) - CRIMSON / RED (#ef4444) -->
+    <section class="channel-strip strip-master" aria-label="Master Bus Strip">
+      <div class="strip-scribble">
+        <div class="scribble-top-row">
+          <span class="ch-tag">MASTER BUS · AI-04 OUT L/R</span>
+          <span class="ch-sub-meta" id="master-limiter-mini">LIM GR: 0.0 dB</span>
+        </div>
+        <input type="text" id="master-label" class="ch-title-input" value="Master Bus (PA Output)" aria-label="Master Bus Name" />
+      </div>
+
+      <div class="quick-dsp-row">
+        <button type="button" id="master-btn-limiter" class="dsp-pill active" title="Hard Safety Brickwall Peak Limiter">LIMITER: ON</button>
+        <button type="button" id="master-btn-reverb" class="dsp-pill active" title="Master Hall Reverb Bus On/Off">REV BUS: ON</button>
+        <button type="button" id="master-btn-mirror" class="dsp-pill" title="Mirror Input 1 to Channel 2">CH1→CH2</button>
+        <button type="button" id="master-btn-fx" class="fx-edit-btn" title="Configure Reverb Decay, Master Limiter & Output">⚙ FX Edit</button>
+      </div>
+
+      <!-- Master Reverb Return Level + Master Stereo Balance -->
+      <div class="aux-slider-stack">
+        <div class="slider-line" title="Master Hall Reverb Return Level (Wet Mix)">
+          <span class="slider-tag reverb-tag">REV MIX</span>
+          <input type="range" id="master-reverb-return" class="horiz-slider rev-ctrl" min="0" max="100" step="1" value="55" />
+          <span class="slider-readout" id="master-reverb-text">55%</span>
+        </div>
+        <div class="slider-line" title="Master Stereo Balance (Double-click to center)">
+          <span class="slider-tag">BAL</span>
+          <input type="range" id="master-balance" class="horiz-slider pan-ctrl" min="-100" max="100" step="1" value="0" />
+          <span class="slider-readout" id="master-bal-text">L=R</span>
+        </div>
+      </div>
+
+      <div class="fader-meter-stage">
+        <div class="level-display-bar">
+          <span class="db-big-readout" id="master-db-label">0.0 dB</span>
+          <button type="button" id="master-clip-pill" class="clip-pill" title="Click to clear master peak clip indicator">L/R CLIP</button>
+        </div>
+
+        <div class="fader-meter-columns">
+          <div class="vu-meter-box">
+            <div class="vu-canvas-container master-dual">
+              <canvas id="master-vu-canvas" class="vu-canvas" width="44" height="300"></canvas>
+            </div>
+            <span class="meter-foot-label">L · R</span>
+          </div>
+
+          <div class="fader-throw-area" id="master-fader-well" title="Drag Master Fader vertically · Double-click for 0.0 dB Unity">
+            <div class="fader-scale-marks" id="master-scale-marks"></div>
+            <div class="fader-slot-rail">
+              <div class="fader-fill-glow" id="master-fader-glow" style="height: 78%;"></div>
+            </div>
+            <div class="fader-cap-handle" id="master-fader-cap" style="top: 22%;">
+              <div class="fader-cap-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-bottom-actions">
+        <button type="button" id="master-mute" class="action-btn mute-btn">MUTE</button>
+        <button type="button" id="master-tone-btn" class="action-btn solo-btn" title="Toggle -18 dBFS 1kHz PA Calibration Reference Tone">1kHz TONE</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Hidden HTMLAudioElement for Ch 3 Media / Backing Track Player -->
+  <audio id="ch3-audio-element" preload="auto" crossorigin="anonymous"></audio>
+  <!-- Hidden Master Bus Output Sink HTMLAudioElement for Web Audio setSinkId hardware routing -->
+  <audio id="master-output-audio" autoplay playsinline></audio>
+
+  <!-- =========================================================================
+       CLEAN POPUP OVERLAY MODAL FOR FX EDIT (EQ / COMPRESSOR / REVERB / LIMITER)
+       ========================================================================= -->
+  <div id="fxModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fxModalTitle">
+    <div class="fx-modal">
+      <div class="fx-modal-header">
+        <span class="fx-modal-title" id="fxModalTitle">Channel 1 DSP Rack</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="btnBypassStripFx" class="btn-strip-bypass" title="A/B Test: Bypass or Restore all FX on this channel strip only">Bypass Strip FX</button>
+          <button type="button" id="btnResetChannelDsp" class="icon-btn">Reset Flat</button>
+          <button type="button" id="btnCloseFxModal" class="icon-btn" style="background:#ef4444;border-color:#f87171;color:#fff;">Done</button>
+        </div>
+      </div>
+
+      <!-- CHANNEL DSP VIEW (Shown when editing Ch 1, Ch 2, or Ch 3 Media) -->
+      <div id="fxModalChannelContent" class="fx-modal-body">
+        <div class="fx-section">
+          <div class="fx-section-header">
+            <span class="fx-section-title" id="modal-preamp-heading">PREAMP GAIN TRIM, POLARITY & REVERB FX SEND</span>
+            <div style="display:flex;gap:8px;" id="modal-mic-switches">
+              <button type="button" id="modal-hpf-btn" class="icon-btn">80Hz Low-Cut: ON</button>
+              <button type="button" id="modal-phase-btn" class="icon-btn">Ø 180° Phase: OFF</button>
+            </div>
+          </div>
+          <div class="fx-grid-2">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Digital Volume Trim (-12 to +12 dB)</span>
+                <span class="param-val" id="modal-trim-val">0.0 dB</span>
+              </div>
+              <input type="range" id="modal-trim-slider" class="param-slider" min="-12" max="12" step="0.5" value="0" />
+            </div>
+            <div class="param-box">
+              <div class="param-top">
+                <span>Church Hall Reverb Send</span>
+                <span class="param-val" id="modal-reverb-send-val" style="color:var(--reverb-accent);">28%</span>
+              </div>
+              <input type="range" id="modal-reverb-send" class="param-slider" min="0" max="100" step="1" value="28" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Band Parametric EQ -->
+        <div class="fx-section">
+          <div class="fx-section-header">
+            <span class="fx-section-title">3-BAND PARAMETRIC EQUALIZER</span>
+            <span class="tabular-nums" style="font-size:11px;color:var(--text-secondary);">100Hz · Sweep Mid · 8kHz</span>
+          </div>
+          <canvas id="modal-eq-canvas" class="eq-response-canvas" width="600" height="70"></canvas>
+
+          <div class="fx-grid-3">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Low Shelf (100Hz)</span>
+                <span class="param-val" id="modal-eq-low-val">0.0 dB</span>
+              </div>
+              <input type="range" id="modal-eq-low" class="param-slider" min="-15" max="15" step="0.5" value="0" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Mid Peaking Gain</span>
+                <span class="param-val" id="modal-eq-mid-val">0.0 dB</span>
+              </div>
+              <input type="range" id="modal-eq-mid" class="param-slider" min="-15" max="15" step="0.5" value="0" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>High Shelf (8kHz)</span>
+                <span class="param-val" id="modal-eq-high-val">0.0 dB</span>
+              </div>
+              <input type="range" id="modal-eq-high" class="param-slider" min="-15" max="15" step="0.5" value="0" />
+            </div>
+          </div>
+
+          <div class="fx-grid-2" style="margin-top:10px;">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Mid Frequency Sweep</span>
+                <span class="param-val" id="modal-eq-midfreq-val">1000 Hz</span>
+              </div>
+              <input type="range" id="modal-eq-midfreq" class="param-slider" min="200" max="5000" step="20" value="1000" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Mid Bandwidth (Q Factor)</span>
+                <span class="param-val" id="modal-eq-midq-val">1.20</span>
+              </div>
+              <input type="range" id="modal-eq-midq" class="param-slider" min="0.5" max="6.0" step="0.1" value="1.2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamics Compressor (Shown for Ch 1 & Ch 2) -->
+        <div class="fx-section" id="modal-compressor-section">
+          <div class="fx-section-header">
+            <span class="fx-section-title">DYNAMICS COMPRESSOR</span>
+            <span class="param-val" id="modal-comp-gr-readout" style="font-size:12px;color:#fbbf24;">Gain Reduction: 0.0 dB</span>
+          </div>
+          <div class="fx-grid-2">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Threshold</span>
+                <span class="param-val" id="modal-comp-thresh-val">-18.0 dB</span>
+              </div>
+              <input type="range" id="modal-comp-thresh" class="param-slider" min="-50" max="0" step="0.5" value="-18" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Compression Ratio</span>
+                <span class="param-val" id="modal-comp-ratio-val">3.5 : 1</span>
+              </div>
+              <input type="range" id="modal-comp-ratio" class="param-slider" min="1" max="20" step="0.5" value="3.5" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Attack Time</span>
+                <span class="param-val" id="modal-comp-attack-val">12 ms</span>
+              </div>
+              <input type="range" id="modal-comp-attack" class="param-slider" min="1" max="150" step="1" value="12" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Release Time</span>
+                <span class="param-val" id="modal-comp-release-val">180 ms</span>
+              </div>
+              <input type="range" id="modal-comp-release" class="param-slider" min="20" max="800" step="10" value="180" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Ch 3 Auto-Ducking Info Section (Shown when editing Ch 3) -->
+        <div class="fx-section" id="modal-autoduck-section" style="display:none;">
+          <div class="fx-section-header">
+            <span class="fx-section-title">CH 1 VOICE-ACTIVATED MUSIC AUTO-DUCKING</span>
+            <span class="param-val" id="modal-duck-live-readout" style="font-size:12px;color:var(--ch3-bright);">Trigger: -24.0 dB · Attenuation: -10.0 dB</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
+            When <strong>AUTO-DUCK</strong> is active on Channel 3, any speech or singing on <strong>Channel 1 (Vocal/Preacher)</strong> exceeding <strong>-24 dB</strong> automatically lowers Channel 3 music by <strong>10 dB</strong> and smoothly recovers when the speaker pauses.
+          </div>
+        </div>
+      </div>
+
+      <!-- MASTER BUS & HALL REVERB ENGINE VIEW (Shown when editing Master Strip) -->
+      <div id="fxModalMasterContent" class="fx-modal-body" style="display:none;">
+        <!-- Algorithmic / Convolver Church Hall Reverb Processor -->
+        <div class="fx-section">
+          <div class="fx-section-header">
+            <span class="fx-section-title">STEREO CHURCH HALL REVERB ENGINE (ALGORITHMIC CONVOLVER DSP)</span>
+            <span class="param-val" style="font-size:11px;color:var(--reverb-accent);">Stereo Algorithmic Hall</span>
+          </div>
+          <div class="fx-grid-3">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Reverb Decay Time</span>
+                <span class="param-val" id="modal-rev-decay-val">2.2 s</span>
+              </div>
+              <input type="range" id="modal-rev-decay" class="param-slider" min="0.4" max="5.0" step="0.1" value="2.2" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Warmth / High Damping</span>
+                <span class="param-val" id="modal-rev-damp-val">4200 Hz</span>
+              </div>
+              <input type="range" id="modal-rev-damp" class="param-slider" min="1500" max="10000" step="100" value="4200" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Master Wet Return</span>
+                <span class="param-val" id="modal-rev-return-val">55%</span>
+              </div>
+              <input type="range" id="modal-rev-return" class="param-slider" min="0" max="100" step="1" value="55" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Brickwall Safety Peak Limiter -->
+        <div class="fx-section">
+          <div class="fx-section-header">
+            <span class="fx-section-title">BRICKWALL SAFETY PEAK LIMITER (20:1 · 1ms ATTACK)</span>
+            <span class="param-val" id="modal-master-gr-readout" style="font-size:12px;color:#f87171;">Attenuation: 0.0 dB</span>
+          </div>
+          <div class="fx-grid-2">
+            <div class="param-box">
+              <div class="param-top">
+                <span>Brickwall Ceiling Threshold</span>
+                <span class="param-val" id="modal-master-thresh-val">-1.0 dB</span>
+              </div>
+              <input type="range" id="modal-master-thresh" class="param-slider" min="-12" max="-0.2" step="0.2" value="-1.0" />
+            </div>
+
+            <div class="param-box">
+              <div class="param-top">
+                <span>Release Recovery</span>
+                <span class="param-val" id="modal-master-release-val">80 ms</span>
+              </div>
+              <input type="range" id="modal-master-release" class="param-slider" min="20" max="400" step="10" value="80" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Status Notification -->
+  <div id="toastMsg" class="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. PERSISTENT PRESETS & STATE ('ai04_console_presets')
+      // =========================================================================
+      const PRESETS_STORAGE_KEY = 'ai04_console_presets';
+      const LEGACY_PRESETS_KEY = 'church_console_presets';
+      const ACTIVE_PRESET_NAME_KEY = 'ai04_console_active_preset';
+      const LAST_SESSION_STATE_KEY = 'ai04_console_last_state';
+      const OUTPUT_DEVICE_STORAGE_KEY = 'ai04_console_output_device_id';
+
+      const DEFAULT_CH3_MEDIA = {
+        label: 'Ch 3 - Laptop Media / Track Player',
+        trimDb: 0.0,
+        lowCut80: false,
+        phaseInvert: false,
+        eqEnabled: true,
+        eqLowDb: 1.0,
+        eqMidDb: -1.5,
+        eqMidFreq: 950,
+        eqMidQ: 1.1,
+        eqHighDb: 1.5,
+        compEnabled: false,
+        compThreshold: -18,
+        compRatio: 2.0,
+        compAttackMs: 20,
+        compReleaseMs: 200,
+        reverbSend: 10,
+        pan: 0,
+        faderPos: 685, // ~ -3.0 dB backing pad level
+        muted: false,
+        soloed: false,
+        autoDuck: true,
+        loop: true,
+        stripFxBypassed: false,
+        stripFxSnapshot: null
+      };
+
+      const DEFAULT_PRESETS = {
+        'Sunday Worship': {
+          monoMirror: false,
+          globalFxBypassed: false,
+          globalFxSnapshot: null,
+          channels: [
+            {
+              label: 'Ch 1 - Vocal / Preacher',
+              trimDb: 1.0,
+              lowCut80: true,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: -1.5,
+              eqMidDb: 2.0,
+              eqMidFreq: 1500,
+              eqMidQ: 1.2,
+              eqHighDb: 2.5,
+              compEnabled: true,
+              compThreshold: -19,
+              compRatio: 3.5,
+              compAttackMs: 12,
+              compReleaseMs: 180,
+              reverbSend: 28,
+              pan: 0,
+              faderPos: 795,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            {
+              label: 'Ch 2 - Instrument / Keyboard',
+              trimDb: 0,
+              lowCut80: false,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: 1.5,
+              eqMidDb: -1.5,
+              eqMidFreq: 800,
+              eqMidQ: 1.1,
+              eqHighDb: 2.0,
+              compEnabled: true,
+              compThreshold: -16,
+              compRatio: 2.5,
+              compAttackMs: 25,
+              compReleaseMs: 220,
+              reverbSend: 18,
+              pan: 0,
+              faderPos: 775,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            Object.assign({}, DEFAULT_CH3_MEDIA, {
+              faderPos: 685,
+              autoDuck: true,
+              loop: true
+            })
+          ],
+          master: {
+            label: 'Master Bus (PA Output)',
+            faderPos: 780,
+            balance: 0,
+            muted: false,
+            limiterEnabled: true,
+            limiterThreshold: -1.0,
+            limiterReleaseMs: 80,
+            reverbEnabled: true,
+            reverbReturn: 55,
+            reverbDecay: 2.2,
+            reverbDamping: 4200
+          }
+        },
+        'Sermon / Preach': {
+          monoMirror: false,
+          globalFxBypassed: false,
+          globalFxSnapshot: null,
+          channels: [
+            {
+              label: 'Ch 1 - Pastor / Pulpit',
+              trimDb: 2.5,
+              lowCut80: true,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: -3.0,
+              eqMidDb: 3.0,
+              eqMidFreq: 1750,
+              eqMidQ: 1.4,
+              eqHighDb: 2.0,
+              compEnabled: true,
+              compThreshold: -22,
+              compRatio: 4.5,
+              compAttackMs: 8,
+              compReleaseMs: 150,
+              reverbSend: 0, // 0% Reverb Send for crisp spoken clarity
+              pan: 0,
+              faderPos: 830,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            {
+              label: 'Ch 2 - Soft Keys Pad',
+              trimDb: -2.0,
+              lowCut80: true,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: 1.0,
+              eqMidDb: -2.5,
+              eqMidFreq: 1000,
+              eqMidQ: 1.2,
+              eqHighDb: 0.5,
+              compEnabled: true,
+              compThreshold: -18,
+              compRatio: 2.5,
+              compAttackMs: 30,
+              compReleaseMs: 250,
+              reverbSend: 30,
+              pan: 0,
+              faderPos: 540,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            Object.assign({}, DEFAULT_CH3_MEDIA, {
+              label: 'Ch 3 - Sermon Background Pad',
+              faderPos: 650,
+              autoDuck: true, // Ducks -10 dB whenever Pastor speaks (> -24 dB)
+              loop: true
+            })
+          ],
+          master: {
+            label: 'Master Bus (PA Output)',
+            faderPos: 780,
+            balance: 0,
+            muted: false,
+            limiterEnabled: true,
+            limiterThreshold: -1.0,
+            limiterReleaseMs: 80,
+            reverbEnabled: true,
+            reverbReturn: 45,
+            reverbDecay: 1.8,
+            reverbDamping: 3800
+          }
+        },
+        'Full Band': {
+          monoMirror: false,
+          globalFxBypassed: false,
+          globalFxSnapshot: null,
+          channels: [
+            {
+              label: 'Ch 1 - Lead Vocal',
+              trimDb: 2.0,
+              lowCut80: true,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: -2.0,
+              eqMidDb: 2.5,
+              eqMidFreq: 1650,
+              eqMidQ: 1.3,
+              eqHighDb: 3.5,
+              compEnabled: true,
+              compThreshold: -20,
+              compRatio: 4.0,
+              compAttackMs: 10,
+              compReleaseMs: 160,
+              reverbSend: 38,
+              pan: 0,
+              faderPos: 815,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            {
+              label: 'Ch 2 - Keys / Acoustic',
+              trimDb: 0.5,
+              lowCut80: true,
+              phaseInvert: false,
+              eqEnabled: true,
+              eqLowDb: 2.0,
+              eqMidDb: -2.0,
+              eqMidFreq: 750,
+              eqMidQ: 1.2,
+              eqHighDb: 2.5,
+              compEnabled: true,
+              compThreshold: -17,
+              compRatio: 2.8,
+              compAttackMs: 18,
+              compReleaseMs: 200,
+              reverbSend: 22,
+              pan: 0,
+              faderPos: 780,
+              muted: false,
+              soloed: false,
+              stripFxBypassed: false,
+              stripFxSnapshot: null
+            },
+            Object.assign({}, DEFAULT_CH3_MEDIA, {
+              label: 'Ch 3 - Backing Stems / Click',
+              faderPos: 775,
+              autoDuck: false,
+              loop: false
+            })
+          ],
+          master: {
+            label: 'Master Bus (PA Output)',
+            faderPos: 780,
+            balance: 0,
+            muted: false,
+            limiterEnabled: true,
+            limiterThreshold: -0.8,
+            limiterReleaseMs: 70,
+            reverbEnabled: true,
+            reverbReturn: 62,
+            reverbDecay: 2.6,
+            reverbDamping: 4600
+          }
+        }
+      };
+
+      let engineRunning = false;
+      let meterRafId = null;
+      let activeModalTarget = 0;
+
+      function normalizeStateSchema(s) {
+        if (!s || !Array.isArray(s.channels) || !s.master) {
+          return JSON.parse(JSON.stringify(DEFAULT_PRESETS['Sunday Worship']));
+        }
+        if (s.channels.length < 3) {
+          s.channels.push(JSON.parse(JSON.stringify(DEFAULT_CH3_MEDIA)));
+        }
+        if (typeof s.globalFxBypassed !== 'boolean') s.globalFxBypassed = false;
+        if (!s.globalFxSnapshot) s.globalFxSnapshot = null;
+
+        s.channels.forEach((ch, idx) => {
+          if (typeof ch.reverbSend !== 'number') {
+            ch.reverbSend = idx === 0 ? 28 : idx === 1 ? 18 : 10;
+          }
+          if (typeof ch.stripFxBypassed !== 'boolean') ch.stripFxBypassed = false;
+          if (!ch.stripFxSnapshot) ch.stripFxSnapshot = null;
+          if (idx === 2) {
+            if (typeof ch.autoDuck !== 'boolean') ch.autoDuck = true;
+            if (typeof ch.loop !== 'boolean') ch.loop = true;
+            if (typeof ch.trimDb !== 'number') ch.trimDb = 0;
+          }
+        });
+        if (typeof s.master.reverbEnabled !== 'boolean') s.master.reverbEnabled = true;
+        if (typeof s.master.reverbReturn !== 'number') s.master.reverbReturn = 55;
+        if (typeof s.master.reverbDecay !== 'number') s.master.reverbDecay = 2.2;
+        if (typeof s.master.reverbDamping !== 'number') s.master.reverbDamping = 4200;
+        return s;
+      }
+
+      // Toggle Master ALL FX BYPASS across all strips (keeps Master Brickwall Safety Limiter active)
+      function toggleGlobalFxBypass() {
+        if (!state.globalFxBypassed) {
+          state.globalFxSnapshot = {
+            channels: state.channels.map((ch) => ({
+              lowCut80: Boolean(ch.lowCut80),
+              eqEnabled: Boolean(ch.eqEnabled),
+              eqLowDb: ch.eqLowDb,
+              eqMidDb: ch.eqMidDb,
+              eqHighDb: ch.eqHighDb,
+              eqMidFreq: ch.eqMidFreq,
+              eqMidQ: ch.eqMidQ,
+              compEnabled: Boolean(ch.compEnabled),
+              compThreshold: ch.compThreshold,
+              compRatio: ch.compRatio,
+              compAttackMs: ch.compAttackMs,
+              compReleaseMs: ch.compReleaseMs,
+              reverbSend: ch.reverbSend,
+              autoDuck: Boolean(ch.autoDuck),
+              stripFxBypassed: Boolean(ch.stripFxBypassed),
+              stripFxSnapshot: ch.stripFxSnapshot ? JSON.parse(JSON.stringify(ch.stripFxSnapshot)) : null
+            })),
+            master: {
+              reverbEnabled: Boolean(state.master.reverbEnabled),
+              reverbReturn: state.master.reverbReturn,
+              limiterEnabled: Boolean(state.master.limiterEnabled)
+            }
+          };
+
+          state.globalFxBypassed = true;
+
+          state.channels.forEach((ch) => {
+            ch.lowCut80 = false;
+            ch.eqEnabled = false;
+            ch.compEnabled = false;
+            ch.reverbSend = 0;
+            ch.autoDuck = false;
+            ch.stripFxBypassed = true;
+          });
+
+          state.master.reverbEnabled = false;
+          state.master.limiterEnabled = true; // Safety brickwall limiter remains strictly active
+
+          syncAllUI();
+          showToast('● ALL FX BYPASSED — Dry Signal Only (Safety Limiter Active)');
+        } else {
+          state.globalFxBypassed = false;
+          const snap = state.globalFxSnapshot;
+
+          if (snap && Array.isArray(snap.channels)) {
+            state.channels.forEach((ch, idx) => {
+              const sc = snap.channels[idx];
+              if (!sc) return;
+              ch.lowCut80 = sc.lowCut80;
+              ch.eqEnabled = sc.eqEnabled;
+              ch.eqLowDb = sc.eqLowDb;
+              ch.eqMidDb = sc.eqMidDb;
+              ch.eqHighDb = sc.eqHighDb;
+              ch.eqMidFreq = sc.eqMidFreq;
+              ch.eqMidQ = sc.eqMidQ;
+              ch.compEnabled = sc.compEnabled;
+              ch.compThreshold = sc.compThreshold;
+              ch.compRatio = sc.compRatio;
+              ch.compAttackMs = sc.compAttackMs;
+              ch.compReleaseMs = sc.compReleaseMs;
+              ch.reverbSend = sc.reverbSend;
+              ch.autoDuck = sc.autoDuck;
+              ch.stripFxBypassed = Boolean(sc.stripFxBypassed);
+              ch.stripFxSnapshot = sc.stripFxSnapshot;
+            });
+            if (snap.master) {
+              state.master.reverbEnabled = snap.master.reverbEnabled;
+              state.master.reverbReturn = snap.master.reverbReturn;
+              state.master.limiterEnabled = snap.master.limiterEnabled;
+            }
+          } else {
+            state.channels[0].lowCut80 = true;
+            state.channels[0].eqEnabled = true;
+            state.channels[0].compEnabled = true;
+            state.channels[0].reverbSend = 28;
+            state.channels[0].stripFxBypassed = false;
+
+            state.channels[1].eqEnabled = true;
+            state.channels[1].compEnabled = true;
+            state.channels[1].reverbSend = 18;
+            state.channels[1].stripFxBypassed = false;
+
+            state.channels[2].eqEnabled = true;
+            state.channels[2].autoDuck = true;
+            state.channels[2].reverbSend = 10;
+            state.channels[2].stripFxBypassed = false;
+
+            state.master.reverbEnabled = true;
+          }
+
+          state.globalFxSnapshot = null;
+          syncAllUI();
+          showToast('All Channel & Master FX Restored');
+        }
+      }
+
+      // Toggle Strip-Level FX Bypass for a single channel inside the FX Edit modal
+      function toggleStripFxBypass(idx) {
+        if (typeof idx !== 'number' || !state.channels[idx]) return;
+        const ch = state.channels[idx];
+
+        if (!ch.stripFxBypassed) {
+          ch.stripFxSnapshot = {
+            lowCut80: Boolean(ch.lowCut80),
+            eqEnabled: Boolean(ch.eqEnabled),
+            compEnabled: Boolean(ch.compEnabled),
+            reverbSend: ch.reverbSend,
+            autoDuck: Boolean(ch.autoDuck)
+          };
+          ch.stripFxBypassed = true;
+          ch.lowCut80 = false;
+          ch.eqEnabled = false;
+          ch.compEnabled = false;
+          ch.reverbSend = 0;
+          if (idx === 2) ch.autoDuck = false;
+
+          syncAllUI();
+          showToast(ch.label + ' — Strip FX Bypassed (A/B Dry)');
+        } else {
+          ch.stripFxBypassed = false;
+          const snap = ch.stripFxSnapshot;
+          if (snap) {
+            ch.lowCut80 = snap.lowCut80;
+            ch.eqEnabled = snap.eqEnabled;
+            ch.compEnabled = snap.compEnabled;
+            ch.reverbSend = snap.reverbSend;
+            if (idx === 2) ch.autoDuck = snap.autoDuck;
+          } else {
+            ch.lowCut80 = idx === 0;
+            ch.eqEnabled = true;
+            ch.compEnabled = idx < 2;
+            ch.reverbSend = idx === 0 ? 28 : idx === 1 ? 18 : 10;
+            if (idx === 2) ch.autoDuck = true;
+          }
+          ch.stripFxSnapshot = null;
+
+          if (state.globalFxBypassed) {
+            state.globalFxBypassed = false;
+          }
+
+          syncAllUI();
+          showToast(ch.label + ' — Strip FX Restored');
+        }
+      }
+
+      function clearBypassFlagsIfManualEdit(idx) {
+        if (state.globalFxBypassed) {
+          state.globalFxBypassed = false;
+        }
+        if (typeof idx === 'number' && state.channels[idx] && state.channels[idx].stripFxBypassed) {
+          state.channels[idx].stripFxBypassed = false;
+        }
+      }
+
+      function savePresetsToLocalStorage(map) {
+        const serialized = JSON.stringify(map);
+        localStorage.setItem(PRESETS_STORAGE_KEY, serialized);
+        localStorage.setItem(LEGACY_PRESETS_KEY, serialized);
+      }
+
+      function getStoredPresets() {
+        try {
+          const raw = localStorage.getItem(PRESETS_STORAGE_KEY) || localStorage.getItem(LEGACY_PRESETS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+              const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_PRESETS)), parsed);
+              Object.keys(merged).forEach((k) => {
+                merged[k] = normalizeStateSchema(merged[k]);
+              });
+              return merged;
+            }
+          }
+        } catch (e) {}
+        const initial = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+        try {
+          savePresetsToLocalStorage(initial);
+        } catch (e) {}
+        return initial;
+      }
+
+      let presetsMap = getStoredPresets();
+      let currentPresetName = localStorage.getItem(ACTIVE_PRESET_NAME_KEY) || 'Sunday Worship';
+      if (!presetsMap[currentPresetName]) {
+        currentPresetName = 'Sunday Worship';
+      }
+
+      let state = normalizeStateSchema(
+        JSON.parse(JSON.stringify(presetsMap[currentPresetName] || DEFAULT_PRESETS['Sunday Worship']))
+      );
+
+      try {
+        const lastRaw = localStorage.getItem(LAST_SESSION_STATE_KEY);
+        if (lastRaw) {
+          const parsedLast = JSON.parse(lastRaw);
+          if (parsedLast && parsedLast.channels && parsedLast.master) {
+            state = normalizeStateSchema(parsedLast);
+          }
+        }
+      } catch (e) {}
+
+      // =========================================================================
+      // 2. LOGARITHMIC FADER TAPER (-inf to +6 dB) & BUILT-IN WORSHIP PAD WAV
+      // =========================================================================
+      function faderPosToDb(pos) {
+        const p = Number(pos);
+        if (p <= 0) return -Infinity;
+        if (p >= 780) {
+          return ((p - 780) / 220) * 6.0;
+        }
+        const norm = p / 780;
+        return -60 * Math.pow(1 - norm, 1.65);
+      }
+
+      function dbToLinear(db) {
+        if (!isFinite(db) || db <= -70) return 0;
+        return Math.pow(10, db / 20);
+      }
+
+      function formatDb(db) {
+        if (!isFinite(db) || db <= -59.5) return '-∞ dB';
+        const sign = db > 0.04 ? '+' : '';
+        return sign + db.toFixed(1) + ' dB';
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const s = Math.floor(sec);
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return String(mins).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastMsg');
+        el.textContent = msg;
+        el.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 2500);
+      }
+
+      // Synthesizes a 16-second stereo Warm Worship Pad WAV file in memory so Ch 3 Media Player
+      // has an immediate playable backing track out-of-the-box before the user loads an MP3/WAV
+      function createDefaultWorshipPadWavUrl() {
+        const sampleRate = 22050;
+        const durationSec = 16;
+        const numSamples = sampleRate * durationSec;
+        const numChannels = 2;
+        const bytesPerSample = 2;
+        const blockAlign = numChannels * bytesPerSample;
+        const dataSize = numSamples * blockAlign;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const freqsL = [196.0, 246.94, 293.66, 392.0, 440.0];
+        const freqsR = [196.4, 247.3, 293.2, 391.5, 440.6];
+
+        let offset = 44;
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          const fade = Math.min(1, t / 0.8, (durationSec - t) / 0.8);
+          const shimmer = 0.82 + 0.18 * Math.sin(2 * Math.PI * 0.25 * t);
+
+          let sigL = 0;
+          let sigR = 0;
+          for (let k = 0; k < freqsL.length; k++) {
+            const amp = k === 0 ? 0.28 : 0.16;
+            sigL += amp * Math.sin(2 * Math.PI * freqsL[k] * t);
+            sigR += amp * Math.sin(2 * Math.PI * freqsR[k] * t + 0.4);
+          }
+
+          const pcmL = Math.max(-1, Math.min(1, sigL * fade * shimmer * 0.55));
+          const pcmR = Math.max(-1, Math.min(1, sigR * fade * shimmer * 0.55));
+
+          view.setInt16(offset, pcmL * 32767, true);
+          view.setInt16(offset + 2, pcmR * 32767, true);
+          offset += 4;
+        }
+
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
+      }
+
+      // =========================================================================
+      // 3. WEB AUDIO API ENGINE (CH1 + CH2 + CH3 MEDIA + AUTO-DUCK + HALL REVERB)
+      // =========================================================================
+      let audioCtx = null;
+      let mediaStream = null;
+      let mediaSourceNode = null;
+      let virtualNodes = [];
+      let refToneOsc = null;
+      let refToneGain = null;
+
+      let splitterNode = null;
+      let channelNodes = []; // [0]: Ch 1 Vocal, [1]: Ch 2 Keyboard, [2]: Ch 3 Media Player
+      let ch3MediaElementSource = null;
+      let reverbBusNodes = null;
+      let masterNodes = null;
+      let lastBuiltDecay = null;
+
+      // Auto-ducking detector state (Ch 1 > -24 dB -> Ch 3 lowers by -10 dB)
+      const AUTO_DUCK_THRESHOLD_DB = -24.0;
+      const AUTO_DUCK_ATTENUATION_DB = -10.0;
+      const AUTO_DUCK_HOLD_MS = 280;
+      let lastCh1VoiceTriggerTime = 0;
+      let currentDuckDb = 0.0;
+
+      const meterState = {
+        ch: [
+          { rmsDb: -100, peakHoldDb: -100, peakHoldTime: 0, clipped: false },
+          { rmsDb: -100, peakHoldDb: -100, peakHoldTime: 0, clipped: false },
+          { rmsDb: -100, peakHoldDb: -100, peakHoldTime: 0, clipped: false }
+        ],
+        masterL: { rmsDb: -100, peakHoldDb: -100, peakHoldTime: 0, clipped: false },
+        masterR: { rmsDb: -100, peakHoldDb: -100, peakHoldTime: 0, clipped: false }
+      };
+
+      // Generates a rich stereo church hall impulse response buffer for the ConvolverNode
+      function buildHallReverbImpulse(ctx, decaySeconds) {
+        const rate = ctx.sampleRate;
+        const duration = Math.max(0.4, Math.min(5.5, Number(decaySeconds) || 2.2));
+        const length = Math.floor(rate * duration);
+        const impulse = ctx.createBuffer(2, length, rate);
+        const left = impulse.getChannelData(0);
+        const right = impulse.getChannelData(1);
+
+        const preDelaySamples = Math.floor(rate * 0.018);
+
+        const earlyReflections = [
+          { delayMs: 23, gain: 0.42 },
+          { delayMs: 37, gain: 0.33 },
+          { delayMs: 53, gain: 0.27 },
+          { delayMs: 71, gain: 0.21 }
+        ];
+
+        earlyReflections.forEach((er) => {
+          const idx = Math.floor((er.delayMs / 1000) * rate);
+          if (idx < length) {
+            left[idx] += er.gain;
+            right[Math.min(length - 1, idx + 19)] -= er.gain * 0.92;
+          }
+        });
+
+        let lpL = 0;
+        let lpR = 0;
+        for (let i = preDelaySamples; i < length; i++) {
+          const t = (i - preDelaySamples) / (length - preDelaySamples);
+          const attackEnv = Math.min(1.0, (i - preDelaySamples) / (rate * 0.025));
+          const decayEnv = Math.pow(1 - t, 2.6) * Math.exp(-3.2 * t);
+          const env = attackEnv * decayEnv * 0.38;
+
+          const whiteL = Math.random() * 2 - 1;
+          const whiteR = Math.random() * 2 - 1;
+          lpL = lpL * 0.65 + whiteL * 0.35;
+          lpR = lpR * 0.65 + whiteR * 0.35;
+
+          left[i] += lpL * env;
+          right[i] += lpR * env;
+        }
+
+        return impulse;
+      }
+
+      function createChannelDspChain(ctx, isMediaChannel) {
+        const inputTrim = ctx.createGain();
+
+        const lowCutFilter = ctx.createBiquadFilter();
+        lowCutFilter.type = 'highpass';
+        lowCutFilter.frequency.value = isMediaChannel ? 10 : 80;
+        lowCutFilter.Q.value = 0.7071;
+
+        const eqLow = ctx.createBiquadFilter();
+        eqLow.type = 'lowshelf';
+        eqLow.frequency.value = 100;
+
+        const eqMid = ctx.createBiquadFilter();
+        eqMid.type = 'peaking';
+        eqMid.frequency.value = 1000;
+        eqMid.Q.value = 1.2;
+
+        const eqHigh = ctx.createBiquadFilter();
+        eqHigh.type = 'highshelf';
+        eqHigh.frequency.value = 8000;
+
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.knee.value = 6;
+
+        // Dedicated Sidechain Auto-Duck GainNode (used on Ch 3 when Ch 1 > -24 dB)
+        const duckingGain = ctx.createGain();
+        duckingGain.gain.value = 1.0;
+
+        const faderGain = ctx.createGain();
+
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        const analyserBuffer = new Float32Array(analyser.fftSize);
+
+        const panner = ctx.createStereoPanner();
+        const muteGate = ctx.createGain();
+
+        // Post-fader, post-mute Aux Send to Stereo Church Hall Reverb Bus
+        const reverbSendGain = ctx.createGain();
+        reverbSendGain.gain.value = isMediaChannel ? 0.10 : 0.28;
+
+        inputTrim.connect(lowCutFilter);
+        lowCutFilter.connect(eqLow);
+        eqLow.connect(eqMid);
+        eqMid.connect(eqHigh);
+        eqHigh.connect(compressor);
+        compressor.connect(duckingGain);
+        duckingGain.connect(faderGain);
+        faderGain.connect(analyser);
+        faderGain.connect(panner);
+        panner.connect(muteGate);
+
+        muteGate.connect(reverbSendGain);
+
+        return {
+          inputTrim,
+          lowCutFilter,
+          eqLow,
+          eqMid,
+          eqHigh,
+          compressor,
+          duckingGain,
+          faderGain,
+          analyser,
+          analyserBuffer,
+          panner,
+          muteGate,
+          reverbSendGain
+        };
+      }
+
+      function initAudioGraph() {
+        if (audioCtx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx({ latencyHint: 'interactive' });
+
+        splitterNode = audioCtx.createChannelSplitter(2);
+        channelNodes = [
+          createChannelDspChain(audioCtx, false), // Ch 1: Vocal / Preacher
+          createChannelDspChain(audioCtx, false), // Ch 2: Instrument / Keyboard
+          createChannelDspChain(audioCtx, true)   // Ch 3: Laptop Media / Track Player
+        ];
+
+        // Connect HTMLAudioElement (#ch3-audio-element) into Channel 3 DSP chain
+        const audioEl = document.getElementById('ch3-audio-element');
+        if (audioEl && !ch3MediaElementSource) {
+          ch3MediaElementSource = audioCtx.createMediaElementSource(audioEl);
+          ch3MediaElementSource.connect(channelNodes[2].inputTrim);
+        }
+
+        // Built-In Stereo Church Hall Reverb Bus
+        const reverbInputSum = audioCtx.createGain();
+        const reverbPreHpf = audioCtx.createBiquadFilter();
+        reverbPreHpf.type = 'highpass';
+        reverbPreHpf.frequency.value = 160;
+
+        const convolver = audioCtx.createConvolver();
+        lastBuiltDecay = state.master.reverbDecay || 2.2;
+        convolver.buffer = buildHallReverbImpulse(audioCtx, lastBuiltDecay);
+
+        const reverbDampingLpf = audioCtx.createBiquadFilter();
+        reverbDampingLpf.type = 'lowpass';
+        reverbDampingLpf.frequency.value = state.master.reverbDamping || 4200;
+
+        const reverbReturnGain = audioCtx.createGain();
+
+        reverbInputSum.connect(reverbPreHpf);
+        reverbPreHpf.connect(convolver);
+        convolver.connect(reverbDampingLpf);
+        reverbDampingLpf.connect(reverbReturnGain);
+
+        reverbBusNodes = {
+          reverbInputSum,
+          convolver,
+          reverbDampingLpf,
+          reverbReturnGain
+        };
+
+        // Master Summing Bus receives Dry Channels (Ch 1 + Ch 2 + Ch 3) + Wet Hall Reverb Return
+        const masterSumBus = audioCtx.createGain();
+        const masterSplitter = audioCtx.createChannelSplitter(2);
+        const masterGainL = audioCtx.createGain();
+        const masterGainR = audioCtx.createGain();
+        const masterMerger = audioCtx.createChannelMerger(2);
+
+        const limiter = audioCtx.createDynamicsCompressor();
+        limiter.threshold.value = -1.0;
+        limiter.knee.value = 0.0;
+        limiter.ratio.value = 20.0;
+        limiter.attack.value = 0.001;
+        limiter.release.value = 0.080;
+
+        const masterMuteGate = audioCtx.createGain();
+
+        // Master L/R Visual Analysers
+        const meterSplitter = audioCtx.createChannelSplitter(2);
+        const analyserL = audioCtx.createAnalyser();
+        analyserL.fftSize = 1024;
+        const analyserR = audioCtx.createAnalyser();
+        analyserR.fftSize = 1024;
+
+        // Connect Ch 1, Ch 2, and Ch 3 -> Master Sum Bus & Reverb Bus
+        channelNodes.forEach((chNode) => {
+          chNode.muteGate.connect(masterSumBus);
+          chNode.reverbSendGain.connect(reverbInputSum);
+        });
+        reverbReturnGain.connect(masterSumBus);
+
+        masterSumBus.connect(masterSplitter);
+        masterSplitter.connect(masterGainL, 0);
+        masterSplitter.connect(masterGainR, 1);
+
+        masterGainL.connect(masterMerger, 0, 0);
+        masterGainR.connect(masterMerger, 0, 1);
+
+        masterMerger.connect(limiter);
+        limiter.connect(masterMuteGate);
+
+        // Connect Master Bus to 60fps L/R VU Meters
+        masterMuteGate.connect(meterSplitter);
+        meterSplitter.connect(analyserL, 0);
+        meterSplitter.connect(analyserR, 1);
+
+        // Create MediaStreamDestinationNode for HTMLAudioElement.setSinkId() hardware output routing
+        const masterStreamDest = audioCtx.createMediaStreamDestination();
+        const masterOutAudioEl = document.getElementById('master-output-audio');
+        let usingElementSink = false;
+
+        if (masterOutAudioEl && typeof masterOutAudioEl.setSinkId === 'function') {
+          masterMuteGate.connect(masterStreamDest);
+          masterOutAudioEl.srcObject = masterStreamDest.stream;
+          usingElementSink = true;
+        } else {
+          // Automatic fallback to standard audioContext.destination when setSinkId is not supported
+          masterMuteGate.connect(audioCtx.destination);
+        }
+
+        masterNodes = {
+          masterSumBus,
+          masterGainL,
+          masterGainR,
+          limiter,
+          masterMuteGate,
+          masterStreamDest,
+          masterOutAudioEl,
+          usingElementSink,
+          analyserL,
+          analyserR,
+          bufL: new Float32Array(analyserL.fftSize),
+          bufR: new Float32Array(analyserR.fftSize)
+        };
+
+        applyStateToAudioGraph();
+      }
+
+      function applyStateToAudioGraph() {
+        if (!audioCtx || channelNodes.length < 3) return;
+        const now = audioCtx.currentTime;
+        const anySolo = state.channels.some((c) => c.soloed);
+
+        state.channels.forEach((ch, idx) => {
+          const n = channelNodes[idx];
+          const polarity = ch.phaseInvert ? -1 : 1;
+          n.inputTrim.gain.setTargetAtTime(dbToLinear(ch.trimDb || 0) * polarity, now, 0.01);
+
+          n.lowCutFilter.frequency.setTargetAtTime(ch.lowCut80 ? 80 : 10, now, 0.012);
+
+          if (ch.eqEnabled) {
+            n.eqLow.gain.setTargetAtTime(ch.eqLowDb, now, 0.012);
+            n.eqMid.gain.setTargetAtTime(ch.eqMidDb, now, 0.012);
+            n.eqMid.frequency.setTargetAtTime(ch.eqMidFreq, now, 0.012);
+            n.eqMid.Q.setTargetAtTime(ch.eqMidQ, now, 0.012);
+            n.eqHigh.gain.setTargetAtTime(ch.eqHighDb, now, 0.012);
+          } else {
+            n.eqLow.gain.setTargetAtTime(0, now, 0.012);
+            n.eqMid.gain.setTargetAtTime(0, now, 0.012);
+            n.eqHigh.gain.setTargetAtTime(0, now, 0.012);
+          }
+
+          if (idx < 2 && ch.compEnabled) {
+            n.compressor.threshold.setTargetAtTime(ch.compThreshold, now, 0.015);
+            n.compressor.ratio.setTargetAtTime(ch.compRatio, now, 0.015);
+            n.compressor.attack.setTargetAtTime(ch.compAttackMs / 1000, now, 0.015);
+            n.compressor.release.setTargetAtTime(ch.compReleaseMs / 1000, now, 0.015);
+          } else {
+            n.compressor.threshold.setTargetAtTime(0, now, 0.015);
+            n.compressor.ratio.setTargetAtTime(1, now, 0.015);
+          }
+
+          const faderLinear = dbToLinear(faderPosToDb(ch.faderPos));
+          n.faderGain.gain.setTargetAtTime(faderLinear, now, 0.01);
+          n.panner.pan.setTargetAtTime((ch.pan || 0) / 100, now, 0.01);
+
+          const isSilenced = ch.muted || (anySolo && !ch.soloed);
+          n.muteGate.gain.setTargetAtTime(isSilenced ? 0 : 1, now, 0.008);
+
+          const sendGain = ((ch.reverbSend || 0) / 100) * 0.85;
+          n.reverbSendGain.gain.setTargetAtTime(sendGain, now, 0.012);
+        });
+
+        const audioEl = document.getElementById('ch3-audio-element');
+        if (audioEl && state.channels[2]) {
+          audioEl.loop = Boolean(state.channels[2].loop);
+        }
+
+        if (state.channels[2] && !state.channels[2].autoDuck && channelNodes[2]) {
+          channelNodes[2].duckingGain.gain.setTargetAtTime(1.0, now, 0.08);
+          currentDuckDb = 0.0;
+        }
+
+        if (reverbBusNodes && masterNodes) {
+          const m = state.master;
+          const targetDecay = Number(m.reverbDecay) || 2.2;
+          if (Math.abs(targetDecay - (lastBuiltDecay || 2.2)) > 0.05) {
+            lastBuiltDecay = targetDecay;
+            reverbBusNodes.convolver.buffer = buildHallReverbImpulse(audioCtx, targetDecay);
+          }
+
+          reverbBusNodes.reverbDampingLpf.frequency.setTargetAtTime(
+            m.reverbDamping || 4200,
+            now,
+            0.015
+          );
+
+          const wetReturn = m.reverbEnabled ? ((m.reverbReturn || 0) / 100) * 1.1 : 0;
+          reverbBusNodes.reverbReturnGain.gain.setTargetAtTime(wetReturn, now, 0.015);
+
+          const baseLin = dbToLinear(faderPosToDb(m.faderPos));
+          const bal = (m.balance || 0) / 100;
+          const scaleL = bal > 0 ? 1 - bal : 1;
+          const scaleR = bal < 0 ? 1 + bal : 1;
+
+          masterNodes.masterGainL.gain.setTargetAtTime(baseLin * scaleL, now, 0.01);
+          masterNodes.masterGainR.gain.setTargetAtTime(baseLin * scaleR, now, 0.01);
+
+          if (m.limiterEnabled) {
+            masterNodes.limiter.threshold.setTargetAtTime(m.limiterThreshold, now, 0.01);
+            masterNodes.limiter.ratio.setTargetAtTime(20, now, 0.01);
+            masterNodes.limiter.release.setTargetAtTime(m.limiterReleaseMs / 1000, now, 0.01);
+          } else {
+            masterNodes.limiter.threshold.setTargetAtTime(0, now, 0.01);
+            masterNodes.limiter.ratio.setTargetAtTime(1, now, 0.01);
+          }
+
+          masterNodes.masterMuteGate.gain.setTargetAtTime(m.muted ? 0 : 1, now, 0.008);
+        }
+      }
+
+      // =========================================================================
+      // 4. INPUT/OUTPUT HARDWARE ROUTING (setSinkId) & START / STOP ENGINE
+      // =========================================================================
+      function stopAllInputTracksAndGenerators() {
+        if (mediaSourceNode) {
+          try { mediaSourceNode.disconnect(); } catch (e) {}
+          mediaSourceNode = null;
+        }
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((track) => {
+            try { track.stop(); } catch (e) {}
+          });
+          mediaStream = null;
+        }
+        virtualNodes.forEach((n) => {
+          try { if (n.stop) n.stop(); } catch (e) {}
+          try { n.disconnect(); } catch (e) {}
+        });
+        virtualNodes = [];
+
+        if (refToneOsc) {
+          try { refToneOsc.stop(); refToneOsc.disconnect(); } catch (e) {}
+          refToneOsc = null;
+          document.getElementById('master-tone-btn').classList.remove('active');
+        }
+      }
+
+      function routeSplitterOutputs() {
+        if (!splitterNode || channelNodes.length < 2) return;
+        try { splitterNode.disconnect(); } catch (e) {}
+        splitterNode.connect(channelNodes[0].inputTrim, 0);
+        splitterNode.connect(channelNodes[1].inputTrim, state.monoMirror ? 0 : 1);
+      }
+
+      function startVirtualStereoStream(mode) {
+        if (!audioCtx) initAudioGraph();
+        stopAllInputTracksAndGenerators();
+
+        const merger = audioCtx.createChannelMerger(2);
+
+        if (mode === '__virtual_calibration__') {
+          const osc1 = audioCtx.createOscillator();
+          const gain1 = audioCtx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.value = 1000;
+          gain1.gain.value = dbToLinear(-12);
+          osc1.connect(gain1);
+          gain1.connect(merger, 0, 0);
+          osc1.start();
+
+          const bufferSize = audioCtx.sampleRate * 2;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const out = noiseBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856;
+            b4 = 0.55000 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.0168980;
+            out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.04;
+            b6 = w * 0.115926;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+          noise.connect(merger, 0, 1);
+          noise.start();
+
+          virtualNodes.push(osc1, gain1, noise, merger);
+        } else {
+          // Simulated intermittent preacher/vocal cadence so Auto-Ducking can be seen & heard clearly
+          const vocalGain = audioCtx.createGain();
+          vocalGain.gain.value = 0.22;
+          const formant = audioCtx.createBiquadFilter();
+          formant.type = 'bandpass';
+          formant.frequency.value = 520;
+          formant.Q.value = 2.4;
+
+          const v1 = audioCtx.createOscillator();
+          v1.type = 'sawtooth';
+          v1.frequency.value = 196;
+          const v2 = audioCtx.createOscillator();
+          v2.type = 'triangle';
+          v2.frequency.value = 392;
+
+          const envLfo = audioCtx.createOscillator();
+          envLfo.frequency.value = 0.35;
+          const envDepth = audioCtx.createGain();
+          envDepth.gain.value = 0.22;
+          envLfo.connect(envDepth);
+          envDepth.connect(vocalGain.gain);
+
+          v1.connect(formant);
+          v2.connect(formant);
+          formant.connect(vocalGain);
+          vocalGain.connect(merger, 0, 0);
+
+          const padGain = audioCtx.createGain();
+          padGain.gain.value = 0.13;
+          const padFilter = audioCtx.createBiquadFilter();
+          padFilter.type = 'lowpass';
+          padFilter.frequency.value = 1800;
+
+          [196.0, 246.94, 293.66, 369.99].forEach((freq) => {
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle';
+            o.frequency.value = freq;
+            o.connect(padFilter);
+            o.start();
+            virtualNodes.push(o);
+          });
+
+          padFilter.connect(padGain);
+          padGain.connect(merger, 0, 1);
+
+          v1.start();
+          v2.start();
+          envLfo.start();
+
+          virtualNodes.push(v1, v2, envLfo, envDepth, formant, vocalGain, padFilter, padGain, merger);
+        }
+
+        merger.connect(splitterNode);
+        routeSplitterOutputs();
+      }
+
+      function updateEngineToggleButtonUI() {
+        const btn = document.getElementById('btnEngineToggle');
+        const txt = document.getElementById('btnEngineToggleText');
+        if (engineRunning) {
+          btn.classList.add('is-running');
+          txt.textContent = 'STOP AUDIO';
+        } else {
+          btn.classList.remove('is-running');
+          txt.textContent = 'START AUDIO / LIVE';
+        }
+      }
+
+      let alertBannerTimer = null;
+      function showDeviceAlertBanner(message) {
+        const banner = document.getElementById('deviceAlertBanner');
+        const txt = document.getElementById('deviceAlertText');
+        if (!banner || !txt) return;
+        txt.textContent = message;
+        banner.classList.add('visible');
+        if (alertBannerTimer) clearTimeout(alertBannerTimer);
+        alertBannerTimer = setTimeout(() => {
+          banner.classList.remove('visible');
+        }, 7000);
+      }
+
+      let activeOutputSinkId = localStorage.getItem(OUTPUT_DEVICE_STORAGE_KEY) || 'default';
+
+      // Formats raw OS/Browser device strings into clean, friendly live-console labels
+      function formatFriendlyDeviceLabel(rawLabel, kind, index) {
+        if (!rawLabel || !rawLabel.trim()) {
+          return (kind === 'audiooutput' ? 'Audio Output #' : 'USB / Mic Input #') + (index + 1);
+        }
+        let clean = rawLabel
+          .replace(/^(Default|Communications)\s*-\s*/i, '')
+          .replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (/AI-04|Audio Array/i.test(clean)) {
+          if (!/USB/i.test(clean)) clean += ' (USB)';
+          return '★ ' + clean;
+        }
+        if (/Realtek/i.test(clean) && /Speaker/i.test(clean)) {
+          return 'Realtek Speakers';
+        }
+        if (/Headphone/i.test(clean) && clean.length > 28) {
+          return 'Headphones (' + clean.slice(0, 18).trim() + '…)';
+        }
+        return clean;
+      }
+
+      // Routes Master Bus to the selected Output Device via HTMLAudioElement.setSinkId()
+      // with automatic fallback to audioContext.destination if setSinkId is unsupported or fails
+      async function applyOutputSinkDevice(deviceId, notifyUser) {
+        const targetId = deviceId || 'default';
+        activeOutputSinkId = targetId;
+        try {
+          localStorage.setItem(OUTPUT_DEVICE_STORAGE_KEY, targetId);
+        } catch (e) {}
+
+        if (!audioCtx || !masterNodes) return;
+
+        const outEl = masterNodes.masterOutAudioEl;
+        const sinkArg = targetId === 'default' ? '' : targetId;
+
+        if (outEl && typeof outEl.setSinkId === 'function') {
+          try {
+            await outEl.setSinkId(sinkArg);
+            if (!masterNodes.usingElementSink) {
+              try { masterNodes.masterMuteGate.disconnect(audioCtx.destination); } catch (e) {}
+              masterNodes.masterMuteGate.connect(masterNodes.masterStreamDest);
+              outEl.srcObject = masterNodes.masterStreamDest.stream;
+              masterNodes.usingElementSink = true;
+            }
+            if (engineRunning && outEl.paused) {
+              await outEl.play();
+            }
+            if (notifyUser) {
+              const outSelect = document.getElementById('audioOutputSelect');
+              const selectedText =
+                (outSelect && outSelect.options[outSelect.selectedIndex] && outSelect.options[outSelect.selectedIndex].textContent) ||
+                'Selected Output';
+              showToast('Master Output Routed → ' + selectedText);
+            }
+            return;
+          } catch (err) {
+            try {
+              await outEl.setSinkId('');
+              if (engineRunning && outEl.paused) await outEl.play();
+              return;
+            } catch (fallbackErr) {
+              try { outEl.pause(); } catch (e) {}
+              if (masterNodes.usingElementSink) {
+                try { masterNodes.masterMuteGate.disconnect(masterNodes.masterStreamDest); } catch (e) {}
+                masterNodes.masterMuteGate.connect(audioCtx.destination);
+                masterNodes.usingElementSink = false;
+              }
+            }
+          }
+        } else if (typeof audioCtx.setSinkId === 'function') {
+          try {
+            await audioCtx.setSinkId(sinkArg);
+            if (notifyUser) showToast('Master Output Routed via AudioContext');
+          } catch (e) {}
+        } else {
+          if (masterNodes.usingElementSink) {
+            try { masterNodes.masterMuteGate.disconnect(masterNodes.masterStreamDest); } catch (e) {}
+            masterNodes.masterMuteGate.connect(audioCtx.destination);
+            masterNodes.usingElementSink = false;
+          }
+        }
+      }
+
+      async function startAudioEngine() {
+        if (!audioCtx) initAudioGraph();
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+
+        const selectEl = document.getElementById('audioDeviceSelect');
+        const deviceId = selectEl.value;
+
+        if (deviceId.startsWith('__virtual_')) {
+          startVirtualStereoStream(deviceId);
+          engineRunning = true;
+          updateEngineToggleButtonUI();
+          await applyOutputSinkDevice(activeOutputSinkId, false);
+          if (masterNodes && masterNodes.usingElementSink && masterNodes.masterOutAudioEl) {
+            try { await masterNodes.masterOutAudioEl.play(); } catch (e) {}
+          }
+          startMeterLoop();
+          showToast('Live Audio Engine Running → Master Output Active');
+          return;
+        }
+
+        stopAllInputTracksAndGenerators();
+
+        const strictConstraints = {
+          audio: {
+            deviceId: deviceId ? { exact: deviceId } : undefined,
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 2
+          },
+          video: false
+        };
+
+        try {
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia(strictConstraints);
+          } catch (e) {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                deviceId: deviceId ? { ideal: deviceId } : undefined,
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+                channelCount: { ideal: 2 }
+              },
+              video: false
+            });
+          }
+
+          mediaSourceNode = audioCtx.createMediaStreamSource(mediaStream);
+          mediaSourceNode.connect(splitterNode);
+          routeSplitterOutputs();
+
+          engineRunning = true;
+          updateEngineToggleButtonUI();
+          await enumerateAllAudioDevices(false);
+          await applyOutputSinkDevice(activeOutputSinkId, false);
+          if (masterNodes && masterNodes.usingElementSink && masterNodes.masterOutAudioEl) {
+            try { await masterNodes.masterOutAudioEl.play(); } catch (e) {}
+          }
+          startMeterLoop();
+
+          const track = mediaStream.getAudioTracks()[0];
+          showToast('Live Input Active: ' + ((track && track.label) || 'AI-04 USB Interface'));
+        } catch (err) {
+          selectEl.value = '__virtual_worship__';
+          startVirtualStereoStream('__virtual_worship__');
+          engineRunning = true;
+          updateEngineToggleButtonUI();
+          await applyOutputSinkDevice(activeOutputSinkId, false);
+          if (masterNodes && masterNodes.usingElementSink && masterNodes.masterOutAudioEl) {
+            try { await masterNodes.masterOutAudioEl.play(); } catch (e) {}
+          }
+          startMeterLoop();
+          showToast('Mic unavailable — running Virtual Stream to Master Output');
+        }
+      }
+
+      async function stopAudioEngine() {
+        stopAllInputTracksAndGenerators();
+
+        const audioEl = document.getElementById('ch3-audio-element');
+        if (audioEl && !audioEl.paused) {
+          audioEl.pause();
+          updateTransportButtonsUI();
+        }
+
+        if (masterNodes && masterNodes.masterOutAudioEl && !masterNodes.masterOutAudioEl.paused) {
+          try { masterNodes.masterOutAudioEl.pause(); } catch (e) {}
+        }
+
+        if (audioCtx && audioCtx.state === 'running') {
+          try {
+            await audioCtx.suspend();
+          } catch (e) {}
+        }
+
+        engineRunning = false;
+        if (meterRafId) {
+          cancelAnimationFrame(meterRafId);
+          meterRafId = null;
+        }
+
+        resetAllMetersToZero();
+        updateEngineToggleButtonUI();
+        showToast('Audio Engine Stopped · All Mic Tracks Released');
+      }
+
+      // Shared Enumeration for both INPUT (audioinput) and OUTPUT (audiooutput) dropdowns
+      async function enumerateAllAudioDevices(isDeviceChangeEvent) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        const inSelect = document.getElementById('audioDeviceSelect');
+        const outSelect = document.getElementById('audioOutputSelect');
+        const prevIn = inSelect.value;
+        const savedOut = localStorage.getItem(OUTPUT_DEVICE_STORAGE_KEY) || activeOutputSinkId || 'default';
+
+        try {
+          const list = await navigator.mediaDevices.enumerateDevices();
+
+          // 1. Populate INPUT dropdown (kind === 'audioinput')
+          const inputs = list.filter((d) => d.kind === 'audioinput');
+          inSelect.innerHTML = '';
+
+          inputs.forEach((dev, i) => {
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            opt.textContent = formatFriendlyDeviceLabel(dev.label, 'audioinput', i);
+            inSelect.appendChild(opt);
+          });
+
+          const v1 = document.createElement('option');
+          v1.value = '__virtual_worship__';
+          v1.textContent = 'Virtual Stream: Vocal + Worship Keys';
+          inSelect.appendChild(v1);
+
+          const v2 = document.createElement('option');
+          v2.value = '__virtual_calibration__';
+          v2.textContent = 'Virtual Stream: 1kHz Sine + Pink Noise';
+          inSelect.appendChild(v2);
+
+          const hwInMatch = Array.from(inSelect.options).find((o) => /AI-04|Audio Array/i.test(o.textContent));
+          if (prevIn && Array.from(inSelect.options).some((o) => o.value === prevIn)) {
+            inSelect.value = prevIn;
+          } else if (hwInMatch) {
+            inSelect.value = hwInMatch.value;
+          } else {
+            inSelect.value = '__virtual_worship__';
+          }
+
+          // 2. Populate OUTPUT dropdown strictly with kind === 'audiooutput'
+          const outputs = list.filter((d) => d.kind === 'audiooutput');
+          outSelect.innerHTML = '';
+
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = 'default';
+          defaultOpt.textContent = 'System Default Output';
+          outSelect.appendChild(defaultOpt);
+
+          outputs.forEach((dev, i) => {
+            if (!dev.deviceId || dev.deviceId === 'default' || dev.deviceId === 'communications') return;
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            opt.textContent = formatFriendlyDeviceLabel(dev.label, 'audiooutput', i);
+            outSelect.appendChild(opt);
+          });
+
+          const savedOutExists = Array.from(outSelect.options).some((o) => o.value === savedOut);
+          const hwOutMatch = Array.from(outSelect.options).find((o) => /AI-04|Audio Array/i.test(o.textContent));
+
+          if (isDeviceChangeEvent && savedOut !== 'default' && !savedOutExists) {
+            outSelect.value = 'default';
+            activeOutputSinkId = 'default';
+            showDeviceAlertBanner(
+              '⚠ Selected Audio Output Device was unplugged — smoothly switched to System Default Output.'
+            );
+            await applyOutputSinkDevice('default', false);
+          } else if (savedOutExists) {
+            outSelect.value = savedOut;
+            activeOutputSinkId = savedOut;
+          } else if (hwOutMatch) {
+            outSelect.value = hwOutMatch.value;
+            activeOutputSinkId = hwOutMatch.value;
+            try { localStorage.setItem(OUTPUT_DEVICE_STORAGE_KEY, activeOutputSinkId); } catch (e) {}
+          } else {
+            outSelect.value = 'default';
+            activeOutputSinkId = 'default';
+          }
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 5. 60FPS CANVAS LED VU METERS (-48 dB to +6 dB) & CH 3 AUTO-DUCKING
+      // =========================================================================
+      function readAnalyserLevel(analyser, buf) {
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        let peak = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = Math.abs(buf[i]);
+          sum += v * v;
+          if (v > peak) peak = v;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        return {
+          rmsDb: rms > 1e-5 ? 20 * Math.log10(rms) : -100,
+          peakDb: peak > 1e-5 ? 20 * Math.log10(peak) : -100
+        };
+      }
+
+      function stepBallistics(m, rmsDb, peakDb, now) {
+        m.rmsDb = Math.max(rmsDb, m.rmsDb - 0.48);
+        if (peakDb >= m.peakHoldDb || now - m.peakHoldTime > 1400) {
+          m.peakHoldDb = peakDb;
+          m.peakHoldTime = now;
+        }
+        if (peakDb >= -0.2) m.clipped = true;
+      }
+
+      // Renders 36 LED segments mapped from -48 dB to +6 dB (54 dB total span)
+      function drawLedColumn(ctx, x, w, h, rmsDb, peakHoldDb) {
+        const segments = 36;
+        const gap = 2;
+        const segH = (h - (segments - 1) * gap) / segments;
+        const minDb = -48;
+        const maxDb = 6;
+        const spanDb = maxDb - minDb; // 54 dB
+
+        for (let i = 0; i < segments; i++) {
+          const fromBottom = segments - 1 - i;
+          const segDb = minDb + (fromBottom / (segments - 1)) * spanDb;
+          const y = i * (segH + gap);
+
+          let onCol = '#22c55e';
+          let offCol = '#102319';
+          if (segDb >= -1.0) {
+            onCol = '#ef4444';
+            offCol = '#2a1215';
+          } else if (segDb >= -12.0) {
+            onCol = '#eab308';
+            offCol = '#262010';
+          }
+
+          const isLit = rmsDb >= segDb;
+          const isHold = peakHoldDb > minDb && Math.abs(peakHoldDb - segDb) <= spanDb / segments;
+
+          ctx.fillStyle = isLit || isHold ? onCol : offCol;
+          ctx.fillRect(x, y, w, segH);
+        }
+      }
+
+      function drawAllMeterCanvases() {
+        ['ch1', 'ch2', 'ch3'].forEach((prefix, idx) => {
+          const c = document.getElementById(prefix + '-vu-canvas');
+          if (c) {
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            drawLedColumn(ctx, 2, c.width - 4, c.height, meterState.ch[idx].rmsDb, meterState.ch[idx].peakHoldDb);
+          }
+        });
+
+        const cm = document.getElementById('master-vu-canvas');
+        if (cm) {
+          const ctxM = cm.getContext('2d');
+          ctxM.clearRect(0, 0, cm.width, cm.height);
+          drawLedColumn(ctxM, 2, 17, cm.height, meterState.masterL.rmsDb, meterState.masterL.peakHoldDb);
+          drawLedColumn(ctxM, 25, 17, cm.height, meterState.masterR.rmsDb, meterState.masterR.peakHoldDb);
+        }
+      }
+
+      function resetAllMetersToZero() {
+        [0, 1, 2].forEach((idx) => {
+          meterState.ch[idx].rmsDb = -100;
+          meterState.ch[idx].peakHoldDb = -100;
+        });
+        meterState.masterL.rmsDb = -100;
+        meterState.masterL.peakHoldDb = -100;
+        meterState.masterR.rmsDb = -100;
+        meterState.masterR.peakHoldDb = -100;
+
+        document.getElementById('ch1-gr-mini').textContent = 'GR: 0.0 dB';
+        document.getElementById('ch2-gr-mini').textContent = 'GR: 0.0 dB';
+        document.getElementById('ch3-duck-status').textContent = 'DUCK: 0.0 dB';
+        document.getElementById('ch3-duck-status').classList.remove('duck-active');
+        document.getElementById('master-limiter-mini').textContent = 'LIM GR: 0.0 dB';
+        drawAllMeterCanvases();
+      }
+
+      function meterAnimationLoop(now) {
+        if (!engineRunning) {
+          meterRafId = null;
+          return;
+        }
+
+        if (audioCtx && audioCtx.state === 'running' && channelNodes.length === 3 && masterNodes) {
+          const chLevels = [0, 1, 2].map((idx) => {
+            const prefix = 'ch' + (idx + 1);
+            const n = channelNodes[idx];
+            const lvl = readAnalyserLevel(n.analyser, n.analyserBuffer);
+            stepBallistics(meterState.ch[idx], lvl.rmsDb, lvl.peakDb, now);
+
+            document.getElementById(prefix + '-clip-pill').className =
+              'clip-pill' + (meterState.ch[idx].clipped ? ' clipped' : '');
+
+            if (idx < 2) {
+              const gr = state.channels[idx].compEnabled ? Math.min(0, n.compressor.reduction || 0) : 0;
+              document.getElementById(prefix + '-gr-mini').textContent = 'GR: ' + gr.toFixed(1) + ' dB';
+              if (activeModalTarget === idx) {
+                document.getElementById('modal-comp-gr-readout').textContent =
+                  'Gain Reduction: ' + gr.toFixed(1) + ' dB';
+              }
+            }
+            return lvl;
+          });
+
+          // Sidechain Auto-Ducking: Ch 1 > -24 dB -> Ch 3 lowers by -10 dB
+          const ch1State = state.channels[0];
+          const ch3State = state.channels[2];
+          const ch1ActiveLevel = ch1State.muted ? -100 : Math.max(chLevels[0].rmsDb, chLevels[0].peakDb - 3);
+          const duckBadge = document.getElementById('ch3-duck-status');
+
+          if (ch3State.autoDuck) {
+            if (ch1ActiveLevel > AUTO_DUCK_THRESHOLD_DB) {
+              lastCh1VoiceTriggerTime = now;
+            }
+            const isDucking = (now - lastCh1VoiceTriggerTime) < AUTO_DUCK_HOLD_MS && ch1ActiveLevel > -60;
+            const targetDuckLinear = isDucking ? dbToLinear(AUTO_DUCK_ATTENUATION_DB) : 1.0;
+            const timeConstant = isDucking ? 0.045 : 0.35;
+            channelNodes[2].duckingGain.gain.setTargetAtTime(targetDuckLinear, audioCtx.currentTime, timeConstant);
+
+            const actualGain = channelNodes[2].duckingGain.gain.value;
+            currentDuckDb = actualGain > 0.001 ? 20 * Math.log10(actualGain) : 0.0;
+            if (currentDuckDb < -0.4) {
+              duckBadge.textContent = 'DUCK: ' + currentDuckDb.toFixed(1) + ' dB';
+              duckBadge.classList.add('duck-active');
+            } else {
+              duckBadge.textContent = 'DUCK: READY';
+              duckBadge.classList.remove('duck-active');
+            }
+          } else {
+            duckBadge.textContent = 'DUCK: OFF';
+            duckBadge.classList.remove('duck-active');
+          }
+
+          const mL = readAnalyserLevel(masterNodes.analyserL, masterNodes.bufL);
+          const mR = readAnalyserLevel(masterNodes.analyserR, masterNodes.bufR);
+          stepBallistics(meterState.masterL, mL.rmsDb, mL.peakDb, now);
+          stepBallistics(meterState.masterR, mR.rmsDb, mR.peakDb, now);
+
+          const limGr = state.master.limiterEnabled ? Math.min(0, masterNodes.limiter.reduction || 0) : 0;
+          document.getElementById('master-limiter-mini').textContent = 'LIM GR: ' + limGr.toFixed(1) + ' dB';
+          if (activeModalTarget === 'master') {
+            document.getElementById('modal-master-gr-readout').textContent =
+              'Attenuation: ' + limGr.toFixed(1) + ' dB';
+          }
+
+          const mClip = meterState.masterL.clipped || meterState.masterR.clipped;
+          document.getElementById('master-clip-pill').className =
+            'clip-pill' + (mClip ? ' clipped' : '');
+        }
+
+        drawAllMeterCanvases();
+        meterRafId = requestAnimationFrame(meterAnimationLoop);
+      }
+
+      function startMeterLoop() {
+        if (!meterRafId) {
+          meterRafId = requestAnimationFrame(meterAnimationLoop);
+        }
+      }
+
+      // =========================================================================
+      // 6. UI SYNCHRONIZATION & PERSISTENT PRESET MANAGEMENT
+      // =========================================================================
+      function renderScaleTicks(containerId) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const marks = [
+          { label: '+6', pos: 1000, unity: false },
+          { label: '0', pos: 780, unity: true },
+          { label: '-6', pos: 590, unity: false },
+          { label: '-12', pos: 440, unity: false },
+          { label: '-24', pos: 230, unity: false },
+          { label: '-∞', pos: 0, unity: false }
+        ];
+        el.innerHTML = marks
+          .map((m) => {
+            const topPct = (1 - m.pos / 1000) * 100;
+            return `<div class="scale-tick ${m.unity ? 'unity-tick' : ''}" style="top:${topPct.toFixed(1)}%;"><span>${m.label}</span><span>${m.label}</span></div>`;
+          })
+          .join('');
+      }
+
+      function refreshPresetDropdownUI() {
+        const selectEl = document.getElementById('presetSelect');
+        selectEl.innerHTML = '';
+        Object.keys(presetsMap).forEach((name) => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          selectEl.appendChild(opt);
+        });
+        if (presetsMap[currentPresetName]) {
+          selectEl.value = currentPresetName;
+        }
+      }
+
+      function drawModalEqCurve(ch) {
+        const canvas = document.getElementById('modal-eq-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#1f2430';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let x = 0; x < w; x++) {
+          const normX = x / (w - 1);
+          const freq = 20 * Math.pow(1000, normX);
+          let db = 0;
+
+          if (ch.lowCut80) {
+            const r = 80 / freq;
+            db += 10 * Math.log10(1 / (1 + Math.pow(r, 4)));
+          }
+          if (ch.eqEnabled) {
+            db += ch.eqLowDb * (1 / (1 + Math.pow(freq / 100, 2)));
+            const bw = Math.log2(freq / ch.eqMidFreq);
+            db += ch.eqMidDb * Math.exp(-Math.pow(bw * ch.eqMidQ * 1.4, 2));
+            db += ch.eqHighDb * (1 / (1 + Math.pow(8000 / freq, 2)));
+          }
+
+          const clamped = Math.max(-18, Math.min(18, db));
+          const y = h / 2 - (clamped / 18) * (h * 0.42);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        const strokeCol =
+          activeModalTarget === 0 ? '#0ea5e9' : activeModalTarget === 1 ? '#f59e0b' : '#a855f7';
+        const fillCol =
+          activeModalTarget === 0
+            ? 'rgba(14, 165, 233, 0.16)'
+            : activeModalTarget === 1
+            ? 'rgba(245, 158, 11, 0.16)'
+            : 'rgba(168, 85, 247, 0.22)';
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.lineTo(w, h / 2);
+        ctx.lineTo(0, h / 2);
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+      }
+
+      function syncModalUI() {
+        const chView = document.getElementById('fxModalChannelContent');
+        const masterView = document.getElementById('fxModalMasterContent');
+        const stripBypassBtn = document.getElementById('btnBypassStripFx');
+
+        if (activeModalTarget === 'master') {
+          chView.style.display = 'none';
+          masterView.style.display = 'flex';
+          stripBypassBtn.style.display = 'none';
+          document.getElementById('fxModalTitle').textContent =
+            'Master Bus · Church Hall Reverb & Brickwall Limiter';
+          const m = state.master;
+          document.getElementById('modal-rev-decay').value = m.reverbDecay;
+          document.getElementById('modal-rev-decay-val').textContent = Number(m.reverbDecay).toFixed(1) + ' s';
+
+          document.getElementById('modal-rev-damp').value = m.reverbDamping;
+          document.getElementById('modal-rev-damp-val').textContent = m.reverbDamping + ' Hz';
+
+          document.getElementById('modal-rev-return').value = m.reverbReturn;
+          document.getElementById('modal-rev-return-val').textContent = m.reverbReturn + '%';
+
+          document.getElementById('modal-master-thresh').value = m.limiterThreshold;
+          document.getElementById('modal-master-thresh-val').textContent = m.limiterThreshold.toFixed(1) + ' dB';
+          document.getElementById('modal-master-release').value = m.limiterReleaseMs;
+          document.getElementById('modal-master-release-val').textContent = m.limiterReleaseMs + ' ms';
+          return;
+        }
+
+        chView.style.display = 'flex';
+        masterView.style.display = 'none';
+        const ch = state.channels[activeModalTarget];
+        const isMedia = activeModalTarget === 2;
+
+        stripBypassBtn.style.display = 'inline-flex';
+        stripBypassBtn.className = 'btn-strip-bypass' + (ch.stripFxBypassed ? ' active' : '');
+        stripBypassBtn.textContent = ch.stripFxBypassed ? '● Strip FX Bypassed' : 'Bypass Strip FX';
+
+        document.getElementById('fxModalTitle').textContent =
+          'CH ' + (activeModalTarget + 1) + ' DSP · ' + ch.label;
+
+        document.getElementById('modal-mic-switches').style.display = isMedia ? 'none' : 'flex';
+        document.getElementById('modal-compressor-section').style.display = isMedia ? 'none' : 'block';
+        document.getElementById('modal-autoduck-section').style.display = isMedia ? 'block' : 'none';
+
+        document.getElementById('modal-hpf-btn').textContent =
+          '80Hz Low-Cut: ' + (ch.lowCut80 ? 'ON' : 'OFF');
+        document.getElementById('modal-phase-btn').textContent =
+          'Ø 180° Phase: ' + (ch.phaseInvert ? 'ON' : 'OFF');
+
+        document.getElementById('modal-trim-slider').value = ch.trimDb;
+        document.getElementById('modal-trim-val').textContent =
+          (ch.trimDb > 0 ? '+' : '') + ch.trimDb.toFixed(1) + ' dB';
+
+        document.getElementById('modal-reverb-send').value = ch.reverbSend;
+        document.getElementById('modal-reverb-send-val').textContent = ch.reverbSend + '%';
+
+        document.getElementById('modal-eq-low').value = ch.eqLowDb;
+        document.getElementById('modal-eq-low-val').textContent =
+          (ch.eqLowDb > 0 ? '+' : '') + ch.eqLowDb.toFixed(1) + ' dB';
+
+        document.getElementById('modal-eq-mid').value = ch.eqMidDb;
+        document.getElementById('modal-eq-mid-val').textContent =
+          (ch.eqMidDb > 0 ? '+' : '') + ch.eqMidDb.toFixed(1) + ' dB';
+
+        document.getElementById('modal-eq-high').value = ch.eqHighDb;
+        document.getElementById('modal-eq-high-val').textContent =
+          (ch.eqHighDb > 0 ? '+' : '') + ch.eqHighDb.toFixed(1) + ' dB';
+
+        document.getElementById('modal-eq-midfreq').value = ch.eqMidFreq;
+        document.getElementById('modal-eq-midfreq-val').textContent = ch.eqMidFreq + ' Hz';
+
+        document.getElementById('modal-eq-midq').value = ch.eqMidQ;
+        document.getElementById('modal-eq-midq-val').textContent = Number(ch.eqMidQ).toFixed(2);
+
+        if (!isMedia) {
+          document.getElementById('modal-comp-thresh').value = ch.compThreshold;
+          document.getElementById('modal-comp-thresh-val').textContent = ch.compThreshold.toFixed(1) + ' dB';
+
+          document.getElementById('modal-comp-ratio').value = ch.compRatio;
+          document.getElementById('modal-comp-ratio-val').textContent = ch.compRatio.toFixed(1) + ' : 1';
+
+          document.getElementById('modal-comp-attack').value = ch.compAttackMs;
+          document.getElementById('modal-comp-attack-val').textContent = ch.compAttackMs + ' ms';
+
+          document.getElementById('modal-comp-release').value = ch.compReleaseMs;
+          document.getElementById('modal-comp-release-val').textContent = ch.compReleaseMs + ' ms';
+        }
+
+        drawModalEqCurve(ch);
+      }
+
+      function updateTransportButtonsUI() {
+        const audioEl = document.getElementById('ch3-audio-element');
+        const playBtn = document.getElementById('ch3-btn-play');
+        const pauseBtn = document.getElementById('ch3-btn-pause');
+        if (!audioEl || !playBtn || !pauseBtn) return;
+
+        const isPausedMidTrack = audioEl.paused && audioEl.currentTime > 0;
+
+        playBtn.className = 'transport-btn' + (!audioEl.paused ? ' active' : '');
+        pauseBtn.className = 'transport-btn' + (isPausedMidTrack ? ' active' : '');
+      }
+
+      function syncAllUI() {
+        // Sync Header [ ALL FX BYPASS ] Button
+        const globalBypassBtn = document.getElementById('btnGlobalFxBypass');
+        if (globalBypassBtn) {
+          globalBypassBtn.className = 'btn-global-bypass' + (state.globalFxBypassed ? ' active' : '');
+          globalBypassBtn.textContent = state.globalFxBypassed
+            ? '● ALL FX BYPASSED'
+            : 'ALL FX BYPASS';
+        }
+
+        // Sync Ch 1 & Ch 2
+        [0, 1].forEach((idx) => {
+          const p = idx === 0 ? 'ch1' : 'ch2';
+          const ch = state.channels[idx];
+
+          document.getElementById(p + '-label').value = ch.label;
+
+          const hpfBtn = document.getElementById(p + '-btn-hpf');
+          hpfBtn.className = 'dsp-pill' + (ch.lowCut80 ? ' active' : '');
+
+          const eqBtn = document.getElementById(p + '-btn-eq');
+          eqBtn.className = 'dsp-pill' + (ch.eqEnabled ? ' active' : '');
+          eqBtn.textContent = ch.eqEnabled ? 'EQ: ON' : 'EQ: OFF';
+
+          const compBtn = document.getElementById(p + '-btn-comp');
+          compBtn.className = 'dsp-pill' + (ch.compEnabled ? ' active' : '');
+          compBtn.textContent = ch.compEnabled ? 'COMP: ON' : 'COMP: OFF';
+
+          document.getElementById(p + '-reverb').value = ch.reverbSend;
+          document.getElementById(p + '-reverb-text').textContent = ch.reverbSend + '%';
+
+          document.getElementById(p + '-pan').value = ch.pan;
+          document.getElementById(p + '-pan-text').textContent =
+            ch.pan === 0 ? 'C' : ch.pan < 0 ? 'L' + Math.abs(ch.pan) : 'R' + ch.pan;
+
+          const db = faderPosToDb(ch.faderPos);
+          document.getElementById(p + '-db-label').textContent = formatDb(db);
+
+          const norm = ch.faderPos / 1000;
+          document.getElementById(p + '-fader-cap').style.top =
+            `calc(18px + ${(1 - norm).toFixed(4)} * (100% - 36px))`;
+          document.getElementById(p + '-fader-glow').style.height = (norm * 100).toFixed(1) + '%';
+
+          document.getElementById(p + '-mute').className =
+            'action-btn mute-btn' + (ch.muted ? ' active' : '');
+          document.getElementById(p + '-solo').className =
+            'action-btn solo-btn' + (ch.soloed ? ' active' : '');
+        });
+
+        // Sync Ch 3 (Laptop Media / Track Player)
+        const ch3 = state.channels[2];
+        document.getElementById('ch3-label').value = ch3.label;
+
+        const ch3EqBtn = document.getElementById('ch3-btn-eq');
+        ch3EqBtn.className = 'dsp-pill' + (ch3.eqEnabled ? ' active' : '');
+        ch3EqBtn.textContent = ch3.eqEnabled ? 'EQ: ON' : 'EQ: OFF';
+
+        const ch3DuckBtn = document.getElementById('ch3-btn-autoduck');
+        ch3DuckBtn.className = 'dsp-pill' + (ch3.autoDuck ? ' active' : '');
+
+        const ch3LoopBtn = document.getElementById('ch3-btn-loop');
+        ch3LoopBtn.className = 'dsp-pill' + (ch3.loop ? ' active' : '');
+
+        document.getElementById('ch3-pan').value = ch3.pan || 0;
+
+        const ch3Db = faderPosToDb(ch3.faderPos);
+        document.getElementById('ch3-db-label').textContent = formatDb(ch3Db);
+
+        const ch3Norm = ch3.faderPos / 1000;
+        document.getElementById('ch3-fader-cap').style.top =
+          `calc(18px + ${(1 - ch3Norm).toFixed(4)} * (100% - 36px))`;
+        document.getElementById('ch3-fader-glow').style.height = (ch3Norm * 100).toFixed(1) + '%';
+
+        document.getElementById('ch3-mute').className =
+          'action-btn mute-btn' + (ch3.muted ? ' active' : '');
+        document.getElementById('ch3-solo').className =
+          'action-btn solo-btn' + (ch3.soloed ? ' active' : '');
+
+        // Master Strip
+        const m = state.master;
+        document.getElementById('master-label').value = m.label || 'Master Bus (PA Output)';
+
+        const limBtn = document.getElementById('master-btn-limiter');
+        limBtn.className = 'dsp-pill' + (m.limiterEnabled ? ' active' : '');
+        limBtn.textContent = m.limiterEnabled ? 'LIMITER: ON' : 'LIMITER: OFF';
+
+        const revBtn = document.getElementById('master-btn-reverb');
+        revBtn.className = 'dsp-pill' + (m.reverbEnabled ? ' active' : '');
+        revBtn.textContent = m.reverbEnabled ? 'REV BUS: ON' : 'REV BUS: OFF';
+
+        document.getElementById('master-btn-mirror').className =
+          'dsp-pill' + (state.monoMirror ? ' active' : '');
+
+        document.getElementById('master-reverb-return').value = m.reverbReturn;
+        document.getElementById('master-reverb-text').textContent = m.reverbReturn + '%';
+
+        document.getElementById('master-balance').value = m.balance || 0;
+        const b = m.balance || 0;
+        document.getElementById('master-bal-text').textContent =
+          b === 0 ? 'L=R' : b < 0 ? 'L' + Math.abs(b) : 'R' + b;
+
+        const mDb = faderPosToDb(m.faderPos);
+        document.getElementById('master-db-label').textContent = formatDb(mDb);
+
+        const mNorm = m.faderPos / 1000;
+        document.getElementById('master-fader-cap').style.top =
+          `calc(18px + ${(1 - mNorm).toFixed(4)} * (100% - 36px))`;
+        document.getElementById('master-fader-glow').style.height = (mNorm * 100).toFixed(1) + '%';
+
+        document.getElementById('master-mute').className =
+          'action-btn mute-btn' + (m.muted ? ' active' : '');
+        document.getElementById('btnHeaderMasterMute').className =
+          'btn-header-mute' + (m.muted ? ' active' : '');
+
+        if (document.getElementById('fxModalBackdrop').classList.contains('open')) {
+          syncModalUI();
+        }
+
+        applyStateToAudioGraph();
+        try {
+          localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 7. EVENT BINDINGS
+      // =========================================================================
+      function attachVerticalFaderDrag(wellId, onUpdate, onUnityReset) {
+        const well = document.getElementById(wellId);
+        if (!well) return;
+
+        function computePos(clientY) {
+          const rect = well.getBoundingClientRect();
+          const pad = 18;
+          const h = Math.max(20, rect.height - pad * 2);
+          const relY = clientY - (rect.top + pad);
+          const norm = 1 - Math.max(0, Math.min(1, relY / h));
+          return Math.round(norm * 1000);
+        }
+
+        let isDragging = false;
+        well.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          well.setPointerCapture(e.pointerId);
+          onUpdate(computePos(e.clientY));
+        });
+
+        well.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          onUpdate(computePos(e.clientY));
+        });
+
+        well.addEventListener('pointerup', (e) => {
+          isDragging = false;
+          try { well.releasePointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        well.addEventListener('dblclick', onUnityReset);
+      }
+
+      function bindMicChannelStripEvents(idx) {
+        const p = idx === 0 ? 'ch1' : 'ch2';
+        const getCh = () => state.channels[idx];
+
+        document.getElementById(p + '-label').addEventListener('input', (e) => {
+          getCh().label = e.target.value;
+          try { localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state)); } catch (err) {}
+        });
+
+        document.getElementById(p + '-btn-hpf').addEventListener('click', () => {
+          getCh().lowCut80 = !getCh().lowCut80;
+          if (getCh().lowCut80) clearBypassFlagsIfManualEdit(idx);
+          syncAllUI();
+        });
+
+        document.getElementById(p + '-btn-eq').addEventListener('click', () => {
+          getCh().eqEnabled = !getCh().eqEnabled;
+          if (getCh().eqEnabled) clearBypassFlagsIfManualEdit(idx);
+          syncAllUI();
+        });
+
+        document.getElementById(p + '-btn-comp').addEventListener('click', () => {
+          getCh().compEnabled = !getCh().compEnabled;
+          if (getCh().compEnabled) clearBypassFlagsIfManualEdit(idx);
+          syncAllUI();
+        });
+
+        document.getElementById(p + '-btn-fx').addEventListener('click', () => {
+          activeModalTarget = idx;
+          document.getElementById('fxModalBackdrop').classList.add('open');
+          syncModalUI();
+        });
+
+        const revEl = document.getElementById(p + '-reverb');
+        revEl.addEventListener('input', (e) => {
+          getCh().reverbSend = parseInt(e.target.value, 10);
+          if (getCh().reverbSend > 0) clearBypassFlagsIfManualEdit(idx);
+          syncAllUI();
+        });
+        revEl.addEventListener('dblclick', () => {
+          getCh().reverbSend = 0;
+          syncAllUI();
+        });
+
+        const panEl = document.getElementById(p + '-pan');
+        panEl.addEventListener('input', (e) => {
+          getCh().pan = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+        panEl.addEventListener('dblclick', () => {
+          getCh().pan = 0;
+          syncAllUI();
+        });
+
+        attachVerticalFaderDrag(
+          p + '-fader-well',
+          (pos) => {
+            getCh().faderPos = pos;
+            syncAllUI();
+          },
+          () => {
+            getCh().faderPos = 780;
+            syncAllUI();
+          }
+        );
+
+        document.getElementById(p + '-mute').addEventListener('click', () => {
+          getCh().muted = !getCh().muted;
+          syncAllUI();
+        });
+
+        document.getElementById(p + '-solo').addEventListener('click', () => {
+          getCh().soloed = !getCh().soloed;
+          syncAllUI();
+        });
+
+        document.getElementById(p + '-clip-pill').addEventListener('click', () => {
+          meterState.ch[idx].clipped = false;
+          meterState.ch[idx].peakHoldDb = -100;
+        });
+      }
+
+      function bindChannel3MediaEvents() {
+        const getCh3 = () => state.channels[2];
+        const audioEl = document.getElementById('ch3-audio-element');
+        const fileInput = document.getElementById('ch3-file-input');
+        const loadBtn = document.getElementById('ch3-btn-load');
+        const scrubEl = document.getElementById('ch3-scrub');
+        const timeEl = document.getElementById('ch3-time-display');
+
+        let currentObjectUrl = createDefaultWorshipPadWavUrl();
+        audioEl.src = currentObjectUrl;
+        audioEl.loop = Boolean(getCh3().loop);
+
+        document.getElementById('ch3-label').addEventListener('input', (e) => {
+          getCh3().label = e.target.value;
+          try { localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state)); } catch (err) {}
+        });
+
+        document.getElementById('ch3-btn-eq').addEventListener('click', () => {
+          getCh3().eqEnabled = !getCh3().eqEnabled;
+          if (getCh3().eqEnabled) clearBypassFlagsIfManualEdit(2);
+          syncAllUI();
+        });
+
+        document.getElementById('ch3-btn-autoduck').addEventListener('click', () => {
+          getCh3().autoDuck = !getCh3().autoDuck;
+          if (getCh3().autoDuck) clearBypassFlagsIfManualEdit(2);
+          syncAllUI();
+          showToast(
+            getCh3().autoDuck
+              ? 'Ch 3 Auto-Duck ON: Music lowers -10 dB when Ch 1 > -24 dB'
+              : 'Ch 3 Auto-Duck OFF'
+          );
+        });
+
+        document.getElementById('ch3-btn-loop').addEventListener('click', () => {
+          getCh3().loop = !getCh3().loop;
+          audioEl.loop = getCh3().loop;
+          syncAllUI();
+        });
+
+        document.getElementById('ch3-btn-fx').addEventListener('click', () => {
+          activeModalTarget = 2;
+          document.getElementById('fxModalBackdrop').classList.add('open');
+          syncModalUI();
+        });
+
+        loadBtn.addEventListener('click', () => {
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (currentObjectUrl) {
+            try { URL.revokeObjectURL(currentObjectUrl); } catch (err) {}
+          }
+          currentObjectUrl = URL.createObjectURL(file);
+          audioEl.src = currentObjectUrl;
+          audioEl.loop = Boolean(getCh3().loop);
+          audioEl.load();
+
+          const cleanName = file.name.replace(/\.[^/.]+$/, '');
+          loadBtn.textContent = '♪ ' + cleanName;
+          showToast('Loaded Track: ' + file.name);
+          updateTransportButtonsUI();
+        });
+
+        document.getElementById('ch3-btn-play').addEventListener('click', async () => {
+          if (!audioCtx) initAudioGraph();
+          if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          if (!engineRunning) {
+            await startAudioEngine();
+          }
+          try {
+            await audioEl.play();
+            updateTransportButtonsUI();
+          } catch (err) {
+            showToast('Unable to play audio file: ' + err.message);
+          }
+        });
+
+        document.getElementById('ch3-btn-pause').addEventListener('click', () => {
+          audioEl.pause();
+          updateTransportButtonsUI();
+        });
+
+        document.getElementById('ch3-btn-stop').addEventListener('click', () => {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+          scrubEl.value = 0;
+          updateTransportButtonsUI();
+        });
+
+        let isScrubbing = false;
+        scrubEl.addEventListener('pointerdown', () => {
+          isScrubbing = true;
+        });
+        scrubEl.addEventListener('pointerup', () => {
+          isScrubbing = false;
+        });
+        scrubEl.addEventListener('input', (e) => {
+          if (audioEl.duration && isFinite(audioEl.duration)) {
+            const targetTime = (parseFloat(e.target.value) / 1000) * audioEl.duration;
+            audioEl.currentTime = targetTime;
+            timeEl.textContent = formatTime(targetTime) + ' / ' + formatTime(audioEl.duration);
+          }
+        });
+
+        const updateTimeUI = () => {
+          const cur = audioEl.currentTime || 0;
+          const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 16;
+          if (!isScrubbing) {
+            scrubEl.value = Math.min(1000, Math.round((cur / dur) * 1000));
+          }
+          timeEl.textContent = formatTime(cur) + ' / ' + formatTime(dur);
+          updateTransportButtonsUI();
+        };
+
+        audioEl.addEventListener('timeupdate', updateTimeUI);
+        audioEl.addEventListener('loadedmetadata', updateTimeUI);
+        audioEl.addEventListener('ended', updateTransportButtonsUI);
+
+        const panEl = document.getElementById('ch3-pan');
+        panEl.addEventListener('input', (e) => {
+          getCh3().pan = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+        panEl.addEventListener('dblclick', () => {
+          getCh3().pan = 0;
+          syncAllUI();
+        });
+
+        attachVerticalFaderDrag(
+          'ch3-fader-well',
+          (pos) => {
+            getCh3().faderPos = pos;
+            syncAllUI();
+          },
+          () => {
+            getCh3().faderPos = 780;
+            syncAllUI();
+          }
+        );
+
+        document.getElementById('ch3-mute').addEventListener('click', () => {
+          getCh3().muted = !getCh3().muted;
+          syncAllUI();
+        });
+
+        document.getElementById('ch3-solo').addEventListener('click', () => {
+          getCh3().soloed = !getCh3().soloed;
+          syncAllUI();
+        });
+
+        document.getElementById('ch3-clip-pill').addEventListener('click', () => {
+          meterState.ch[2].clipped = false;
+          meterState.ch[2].peakHoldDb = -100;
+        });
+      }
+
+      function bindModalEvents() {
+        const backdrop = document.getElementById('fxModalBackdrop');
+        document.getElementById('btnCloseFxModal').addEventListener('click', () => {
+          backdrop.classList.remove('open');
+        });
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+
+        document.getElementById('btnBypassStripFx').addEventListener('click', () => {
+          if (typeof activeModalTarget === 'number') {
+            toggleStripFxBypass(activeModalTarget);
+          }
+        });
+
+        document.getElementById('btnResetChannelDsp').addEventListener('click', () => {
+          if (activeModalTarget === 'master') {
+            state.master.limiterThreshold = -1.0;
+            state.master.limiterReleaseMs = 80;
+            state.master.reverbDecay = 2.2;
+            state.master.reverbDamping = 4200;
+            state.master.reverbReturn = 55;
+          } else {
+            const ch = state.channels[activeModalTarget];
+            ch.trimDb = 0;
+            ch.phaseInvert = false;
+            ch.eqLowDb = 0;
+            ch.eqMidDb = 0;
+            ch.eqHighDb = 0;
+            ch.eqMidFreq = 1000;
+            ch.eqMidQ = 1.2;
+          }
+          syncAllUI();
+        });
+
+        document.getElementById('modal-hpf-btn').addEventListener('click', () => {
+          if (typeof activeModalTarget === 'number') {
+            state.channels[activeModalTarget].lowCut80 = !state.channels[activeModalTarget].lowCut80;
+            syncAllUI();
+          }
+        });
+
+        document.getElementById('modal-phase-btn').addEventListener('click', () => {
+          if (typeof activeModalTarget === 'number') {
+            state.channels[activeModalTarget].phaseInvert = !state.channels[activeModalTarget].phaseInvert;
+            syncAllUI();
+          }
+        });
+
+        const bindSlider = (id, prop) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            if (typeof activeModalTarget === 'number') {
+              state.channels[activeModalTarget][prop] = parseFloat(e.target.value);
+              syncAllUI();
+            }
+          });
+        };
+
+        bindSlider('modal-trim-slider', 'trimDb');
+        bindSlider('modal-reverb-send', 'reverbSend');
+        bindSlider('modal-eq-low', 'eqLowDb');
+        bindSlider('modal-eq-mid', 'eqMidDb');
+        bindSlider('modal-eq-high', 'eqHighDb');
+        bindSlider('modal-eq-midfreq', 'eqMidFreq');
+        bindSlider('modal-eq-midq', 'eqMidQ');
+        bindSlider('modal-comp-thresh', 'compThreshold');
+        bindSlider('modal-comp-ratio', 'compRatio');
+        bindSlider('modal-comp-attack', 'compAttackMs');
+        bindSlider('modal-comp-release', 'compReleaseMs');
+
+        document.getElementById('modal-rev-decay').addEventListener('input', (e) => {
+          state.master.reverbDecay = parseFloat(e.target.value);
+          syncAllUI();
+        });
+        document.getElementById('modal-rev-damp').addEventListener('input', (e) => {
+          state.master.reverbDamping = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+        document.getElementById('modal-rev-return').addEventListener('input', (e) => {
+          state.master.reverbReturn = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+        document.getElementById('modal-master-thresh').addEventListener('input', (e) => {
+          state.master.limiterThreshold = parseFloat(e.target.value);
+          syncAllUI();
+        });
+        document.getElementById('modal-master-release').addEventListener('input', (e) => {
+          state.master.limiterReleaseMs = parseFloat(e.target.value);
+          syncAllUI();
+        });
+      }
+
+      // =========================================================================
+      // 8. INITIALIZATION & PWA MANIFEST REGISTRATION
+      // =========================================================================
+      function injectInlinePwaManifest() {
+        try {
+          const manifestObj = {
+            id: './',
+            name: 'AI-04 HD Live Event Mixing Console',
+            short_name: 'AI-04 Mixer',
+            description: 'Standalone 4-strip digital live audio mixing console for the Audio Array AI-04 HD.',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            background_color: '#121316',
+            theme_color: '#121316',
+            icons: [
+              {
+                src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23121316'/%3E%3Crect x='36' y='40' width='18' height='112' rx='9' fill='%230ea5e9'/%3E%3Crect x='74' y='40' width='18' height='112' rx='9' fill='%23f59e0b'/%3E%3Crect x='112' y='40' width='18' height='112' rx='9' fill='%23a855f7'/%3E%3Crect x='146' y='40' width='18' height='112' rx='9' fill='%23ef4444'/%3E%3C/svg%3E",
+                sizes: '192x192',
+                type: 'image/svg+xml',
+                purpose: 'any'
+              }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        } catch (e) {}
+      }
+
+      function init() {
+        injectInlinePwaManifest();
+
+        renderScaleTicks('ch1-scale-marks');
+        renderScaleTicks('ch2-scale-marks');
+        renderScaleTicks('ch3-scale-marks');
+        renderScaleTicks('master-scale-marks');
+
+        refreshPresetDropdownUI();
+        bindMicChannelStripEvents(0);
+        bindMicChannelStripEvents(1);
+        bindChannel3MediaEvents();
+        bindModalEvents();
+
+        // Master Strip Events
+        document.getElementById('master-label').addEventListener('input', (e) => {
+          state.master.label = e.target.value;
+          try { localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state)); } catch (err) {}
+        });
+
+        document.getElementById('master-btn-limiter').addEventListener('click', () => {
+          state.master.limiterEnabled = !state.master.limiterEnabled;
+          syncAllUI();
+        });
+
+        document.getElementById('master-btn-reverb').addEventListener('click', () => {
+          state.master.reverbEnabled = !state.master.reverbEnabled;
+          syncAllUI();
+        });
+
+        document.getElementById('master-btn-mirror').addEventListener('click', () => {
+          state.monoMirror = !state.monoMirror;
+          syncAllUI();
+          routeSplitterOutputs();
+        });
+
+        document.getElementById('master-btn-fx').addEventListener('click', () => {
+          activeModalTarget = 'master';
+          document.getElementById('fxModalBackdrop').classList.add('open');
+          syncModalUI();
+        });
+
+        document.getElementById('master-reverb-return').addEventListener('input', (e) => {
+          state.master.reverbReturn = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+
+        const masterBal = document.getElementById('master-balance');
+        masterBal.addEventListener('input', (e) => {
+          state.master.balance = parseInt(e.target.value, 10);
+          syncAllUI();
+        });
+        masterBal.addEventListener('dblclick', () => {
+          state.master.balance = 0;
+          syncAllUI();
+        });
+
+        attachVerticalFaderDrag(
+          'master-fader-well',
+          (pos) => {
+            state.master.faderPos = pos;
+            syncAllUI();
+          },
+          () => {
+            state.master.faderPos = 780;
+            syncAllUI();
+          }
+        );
+
+        const toggleMasterMute = () => {
+          state.master.muted = !state.master.muted;
+          syncAllUI();
+        };
+        document.getElementById('master-mute').addEventListener('click', toggleMasterMute);
+        document.getElementById('btnHeaderMasterMute').addEventListener('click', toggleMasterMute);
+        document.getElementById('btnGlobalFxBypass').addEventListener('click', toggleGlobalFxBypass);
+
+        document.getElementById('master-clip-pill').addEventListener('click', () => {
+          meterState.masterL.clipped = false;
+          meterState.masterR.clipped = false;
+          meterState.masterL.peakHoldDb = -100;
+          meterState.masterR.peakHoldDb = -100;
+        });
+
+        // 1kHz Reference Tone Button
+        document.getElementById('master-tone-btn').addEventListener('click', async (e) => {
+          if (!audioCtx) initAudioGraph();
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+          const btn = e.currentTarget;
+          if (refToneOsc) {
+            try { refToneOsc.stop(); refToneOsc.disconnect(); } catch (err) {}
+            refToneOsc = null;
+            btn.classList.remove('active');
+          } else {
+            refToneOsc = audioCtx.createOscillator();
+            refToneGain = audioCtx.createGain();
+            refToneOsc.frequency.value = 1000;
+            refToneGain.gain.value = dbToLinear(-18);
+            refToneOsc.connect(refToneGain);
+            refToneGain.connect(masterNodes.masterSumBus);
+            refToneOsc.start();
+            btn.classList.add('active');
+            if (!engineRunning) {
+              engineRunning = true;
+              updateEngineToggleButtonUI();
+              startMeterLoop();
+            }
+          }
+        });
+
+        // Header Bar: START AUDIO / LIVE <-> STOP AUDIO Toggle Button
+        document.getElementById('btnEngineToggle').addEventListener('click', async () => {
+          if (engineRunning) {
+            await stopAudioEngine();
+          } else {
+            await startAudioEngine();
+            await enumerateAllAudioDevices(false);
+          }
+        });
+
+        document.getElementById('btnRefreshDevices').addEventListener('click', async () => {
+          await enumerateAllAudioDevices(false);
+          showToast('Refreshed Audio Input & Output Devices');
+        });
+
+        document.getElementById('audioDeviceSelect').addEventListener('change', async () => {
+          if (engineRunning) {
+            await startAudioEngine();
+          }
+        });
+
+        document.getElementById('audioOutputSelect').addEventListener('change', async (e) => {
+          const selectedOutId = e.target.value;
+          await applyOutputSinkDevice(selectedOutId, true);
+        });
+
+        document.getElementById('btnDismissAlert').addEventListener('click', () => {
+          document.getElementById('deviceAlertBanner').classList.remove('visible');
+        });
+
+        // Persistent Preset Dropdown Selection
+        document.getElementById('presetSelect').addEventListener('change', (e) => {
+          const name = e.target.value;
+          if (presetsMap[name]) {
+            currentPresetName = name;
+            localStorage.setItem(ACTIVE_PRESET_NAME_KEY, currentPresetName);
+            state = normalizeStateSchema(JSON.parse(JSON.stringify(presetsMap[name])));
+            syncAllUI();
+            routeSplitterOutputs();
+            showToast('Loaded Preset: ' + name);
+          }
+        });
+
+        // [Save As New] Preset Button -> saves under new name in localStorage ('ai04_console_presets')
+        document.getElementById('btnSaveAsNewPreset').addEventListener('click', () => {
+          const customInput = document.getElementById('presetCustomName');
+          let newName = customInput.value.trim();
+          if (!newName) {
+            newName = 'Custom Mix ' + (Object.keys(presetsMap).length + 1);
+          }
+
+          presetsMap[newName] = JSON.parse(JSON.stringify(state));
+          currentPresetName = newName;
+
+          try {
+            savePresetsToLocalStorage(presetsMap);
+            localStorage.setItem(ACTIVE_PRESET_NAME_KEY, currentPresetName);
+            localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state));
+            customInput.value = '';
+            refreshPresetDropdownUI();
+            showToast('Saved New Preset: "' + newName + '"');
+          } catch (err) {
+            showToast('Error saving preset: ' + err.message);
+          }
+        });
+
+        // [Update] Preset Button -> overwrites selected preset in localStorage ('ai04_console_presets')
+        document.getElementById('btnUpdatePreset').addEventListener('click', () => {
+          const selectEl = document.getElementById('presetSelect');
+          const customInput = document.getElementById('presetCustomName');
+          const targetName = (customInput.value.trim() || selectEl.value || 'Sunday Worship').trim();
+
+          presetsMap[targetName] = JSON.parse(JSON.stringify(state));
+          currentPresetName = targetName;
+
+          try {
+            savePresetsToLocalStorage(presetsMap);
+            localStorage.setItem(ACTIVE_PRESET_NAME_KEY, currentPresetName);
+            localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state));
+            customInput.value = '';
+            refreshPresetDropdownUI();
+            showToast('Updated Preset: "' + targetName + '"');
+          } catch (err) {
+            showToast('Error updating preset: ' + err.message);
+          }
+        });
+
+        // [Delete] Preset Button -> removes selected preset from localStorage ('ai04_console_presets')
+        document.getElementById('btnDeletePreset').addEventListener('click', () => {
+          const selectEl = document.getElementById('presetSelect');
+          const targetName = selectEl.value;
+          const keys = Object.keys(presetsMap);
+          if (keys.length <= 1) {
+            showToast('Cannot delete the last remaining preset');
+            return;
+          }
+
+          delete presetsMap[targetName];
+          currentPresetName = Object.keys(presetsMap)[0];
+          state = normalizeStateSchema(JSON.parse(JSON.stringify(presetsMap[currentPresetName])));
+
+          try {
+            savePresetsToLocalStorage(presetsMap);
+            localStorage.setItem(ACTIVE_PRESET_NAME_KEY, currentPresetName);
+            localStorage.setItem(LAST_SESSION_STATE_KEY, JSON.stringify(state));
+            refreshPresetDropdownUI();
+            syncAllUI();
+            routeSplitterOutputs();
+            showToast('Deleted Preset: "' + targetName + '"');
+          } catch (err) {}
+        });
+
+        // Live Event Safeguard: Listen for USB hot-plug / unplug events via ondevicechange
+        if (navigator.mediaDevices) {
+          const onDeviceChangeHandler = async () => {
+            await enumerateAllAudioDevices(true);
+          };
+          try {
+            navigator.mediaDevices.ondevicechange = onDeviceChangeHandler;
+          } catch (e) {}
+          if (navigator.mediaDevices.addEventListener) {
+            navigator.mediaDevices.addEventListener('devicechange', onDeviceChangeHandler);
+          }
+        }
+
+        syncAllUI();
+        resetAllMetersToZero();
+        enumerateAllAudioDevices(false);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
